@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GéoQuiz – Le jeu de la géomatique</title>
+<style>
+:root{
+  --bg:#0b1d26; --bg2:#10303d; --card:#13303c; --card2:#194052;
+  --accent:#22d3a6; --accent2:#38bdf8; --warn:#fbbf24; --bad:#f87171; --good:#4ade80;
+  --text:#e8f4f8; --muted:#8fb3c2; --radius:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  color:var(--text);
+  background:
+    linear-gradient(rgba(34,211,166,.06) 1px,transparent 1px) 0 0/48px 48px,
+    linear-gradient(90deg,rgba(34,211,166,.06) 1px,transparent 1px) 0 0/48px 48px,
+    radial-gradient(circle at 20% 0%,var(--bg2),var(--bg) 60%);
+  background-attachment:fixed;
+  padding:16px;
+}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.wrap{max-width:860px;margin:0 auto}
+header{text-align:center;margin:10px 0 22px;position:relative}
+header h1{font-size:2.1rem;letter-spacing:.5px}
+header h1 span{color:var(--accent)}
+header p{color:var(--muted);margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 14px;border-radius:30px;border:1px solid rgba(34,211,166,.4);background:rgba(34,211,166,.1);color:var(--text);font-size:.9rem;cursor:pointer;font-family:inherit}
+.chip:hover{background:rgba(34,211,166,.2)}
+.card{background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:var(--radius);padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.3);margin-bottom:14px}
+.hidden{display:none!important}
+h2{margin-bottom:14px;font-size:1.25rem}
+h3{font-size:1.05rem}
+label{display:block;font-size:.85rem;color:var(--muted);margin:14px 0 6px}
+input[type=text],input[type=url],input[type=password],select{
+  width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);
+  background:var(--card2);color:var(--text);font-size:1rem;outline:none;font-family:inherit}
+input:focus,select:focus{border-color:var(--accent)}
+.check{display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--text);font-size:.95rem;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+.mode{appearance:none;font:inherit;color:inherit;padding:14px 8px;border-radius:14px;border:2px solid transparent;background:var(--card2);cursor:pointer;text-align:center;transition:.15s}
+.mode:hover{transform:translateY(-2px)}
+.mode.active{border-color:var(--accent);background:rgba(34,211,166,.12)}
+.mode .ic{font-size:1.8rem}
+.mode b{display:block;margin-top:4px}
+.mode small{color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:560px){.modes{grid-template-columns:repeat(2,1fr)}.row,.row3{grid-template-columns:1fr}}
+.btn{
+  display:inline-block;padding:13px 22px;border:0;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#042027;transition:.15s}
+.btn:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,.2)}
+.btn.small{padding:8px 14px;font-size:.88rem}
+.btn.block{width:100%;margin-top:20px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.link{background:none;border:0;color:var(--accent2);cursor:pointer;font-size:.9rem;text-decoration:underline;font-family:inherit}
+.board{margin-top:26px}
+.board ol{padding-left:22px;color:var(--muted);font-size:.95rem}
+.board li{padding:5px 0}
+.board li b{color:var(--text)}
+.board li small{display:block;color:var(--muted);font-size:.78rem}
+.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.filters select{padding:9px 10px;font-size:.88rem}
+@media(max-width:560px){.filters{grid-template-columns:1fr}}
+
+/* Jeu */
+.scorebar{display:flex;gap:10px;margin-bottom:12px}
+.pl{flex:1;background:var(--card);padding:10px 14px;border-radius:14px;border:2px solid transparent;display:flex;justify-content:space-between;align-items:center}
+.pl.turn{border-color:var(--accent)}
+.pl .nm{font-weight:700}
+.pl .sc{font-size:1.3rem;font-weight:800;color:var(--accent)}
+.pl small{color:var(--muted);display:block}
+.topline{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.9rem;margin-bottom:8px}
+.timer{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:16px}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .1s linear}
+.timer.low i{background:var(--bad)}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;background:rgba(56,189,248,.15);color:var(--accent2);margin:0 6px 4px 0}
+.tag.d1{background:rgba(74,222,128,.15);color:var(--good)}
+.tag.d2{background:rgba(251,191,36,.15);color:var(--warn)}
+.tag.d3{background:rgba(248,113,113,.15);color:var(--bad)}
+.tag.vis{background:rgba(192,132,252,.18);color:#d8b4fe}
+.question{font-size:1.2rem;line-height:1.5;margin:14px 0 18px}
+.media{margin:0 0 18px;text-align:center}
+.media svg,.media img{max-width:100%;height:auto;border-radius:12px;border:1px solid rgba(255,255,255,.1)}
+.media figcaption{font-size:.8rem;color:var(--muted);margin-top:6px;line-height:1.4}
+.opts{display:grid;gap:10px}
+.opt{padding:14px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.1);background:var(--card2);color:var(--text);font-size:1rem;text-align:left;cursor:pointer;transition:.12s;font-family:inherit}
+.opt:hover:not(:disabled){border-color:var(--accent);transform:translateX(3px)}
+.opt.ok{border-color:var(--good);background:rgba(74,222,128,.15)}
+.opt.ko{border-color:var(--bad);background:rgba(248,113,113,.15)}
+.opt.sel{border-color:var(--accent2);background:rgba(56,189,248,.16)}
+.opt:disabled{cursor:default;color:var(--text)}
+.vf{grid-template-columns:1fr 1fr}
+textarea{width:100%;min-height:110px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:var(--card2);color:var(--text);font-size:1rem;font-family:inherit;outline:none;resize:vertical}
+textarea:focus{border-color:var(--accent)}
+.fb{margin-top:18px;padding:16px;border-radius:14px;background:rgba(0,0,0,.25);border-left:5px solid var(--muted)}
+.fb.good{border-color:var(--good)}.fb.part{border-color:var(--warn)}.fb.bad{border-color:var(--bad)}
+.fb h3{margin-bottom:6px}
+.fb p{margin:6px 0;color:#cfe3ea;line-height:1.5}
+.fb .ai{font-size:.8rem;color:var(--accent2);margin-bottom:4px}
+.pts{font-weight:800;color:var(--accent)}
+.thinking{color:var(--muted);font-style:italic;margin-top:14px}
+
+/* Résultats */
+.final{text-align:center}
+.final .trophy{font-size:3.5rem}
+.final .big{font-size:2.4rem;font-weight:800;color:var(--accent);margin:8px 0}
+.final table{width:100%;margin:16px 0;border-collapse:collapse}
+.final td,.final th{padding:10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.final th{color:var(--muted);font-weight:500;font-size:.85rem}
+.final tr.me td{background:rgba(34,211,166,.1)}
+.left{text-align:left}
+.xpline{display:inline-block;margin:10px 0;padding:6px 14px;border-radius:20px;background:rgba(251,191,36,.14);color:var(--warn);font-weight:700}
+.detail{text-align:left;margin-top:14px}
+.detail details{background:rgba(0,0,0,.2);border-radius:12px;padding:10px 14px;margin-bottom:8px;border-left:4px solid var(--muted)}
+.detail details.good{border-color:var(--good)}.detail details.part{border-color:var(--warn)}.detail details.bad{border-color:var(--bad)}.detail details.none{border-color:var(--muted)}
+.detail summary{cursor:pointer;line-height:1.4}
+.detail p{margin:8px 0;color:#cfe3ea;line-height:1.5;font-size:.95rem}
+.stat4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.stat4 div{background:rgba(0,0,0,.22);border-radius:12px;padding:10px 4px}
+.stat4 b{display:block;font-size:1.4rem}
+.stat4 small{color:var(--muted)}
+@media(max-width:560px){.stat4{grid-template-columns:repeat(2,1fr)}}
+
+/* Examen */
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.palette button{width:34px;height:34px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:var(--card2);color:var(--text);cursor:pointer;font-family:inherit}
+.palette button.done{background:rgba(34,211,166,.22);border-color:var(--accent)}
+.palette button.cur{outline:2px solid var(--accent2)}
+.navrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;justify-content:space-between}
+
+/* Révision */
+.revcat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:.95rem}
+.revcat span:last-child{color:var(--warn);font-weight:700}
+.fiche{background:rgba(0,0,0,.2);border-radius:12px;padding:10px 14px;margin-top:8px}
+.fiche summary{cursor:pointer;line-height:1.4}
+.fiche p{margin:8px 0;color:#cfe3ea;font-size:.93rem;line-height:1.5}
+
+/* Profil */
+.xpbar{height:12px;border-radius:12px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--warn),var(--accent))}
+.badges{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.badge{display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 10px;opacity:.45}
+.badge.on{opacity:1;border:1px solid rgba(251,191,36,.45)}
+.badge .ic{font-size:1.5rem}
+.badge small{display:block;color:var(--muted);font-size:.74rem;line-height:1.3}
+@media(max-width:560px){.badges{grid-template-columns:1fr}}
+.sbar{display:grid;grid-template-columns:130px 1fr 74px;gap:8px;align-items:center;font-size:.85rem;margin:6px 0}
+.sbar .t{height:10px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden}
+.sbar .t i{display:block;height:100%;background:var(--accent2)}
+.hbars{display:flex;align-items:flex-end;gap:4px;height:80px;margin:10px 0 4px}
+.hbars i{flex:1;background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:4px 4px 0 0;min-height:3px}
+.sec{margin-top:20px}
+.sec h3{margin-bottom:8px}
+
+/* Salle */
+.rcode-box{text-align:center;padding:10px 0 4px}
+.rcode{font-size:2.8rem;font-weight:800;letter-spacing:.35em;color:var(--accent);padding-left:.35em;font-family:ui-monospace,Consolas,monospace}
+.plist{list-style:none;margin-top:8px}
+.plist li{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-radius:10px;background:rgba(0,0,0,.2);margin-bottom:6px}
+.plist li.off{opacity:.5}
+.plist .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:8px}
+.plist li.off .dot{background:var(--bad)}
+.rules{background:rgba(56,189,248,.09);border-radius:12px;padding:12px 14px;font-size:.88rem;line-height:1.55;color:#cfe3ea;margin-top:12px}
+.cdn{font-size:6rem;font-weight:800;color:var(--accent);text-align:center;padding:30px 0}
+.banner{background:rgba(248,113,113,.15);border:1px solid var(--bad);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.9rem}
+.err{color:var(--bad);font-size:.9rem;margin-top:10px;min-height:1.2em}
+.pubroom{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:rgba(0,0,0,.2);margin-top:6px;font-size:.88rem;cursor:pointer;border:1px solid transparent;width:100%;color:var(--text);font-family:inherit;text-align:left}
+.pubroom:hover{border-color:var(--accent)}
+.subtabs{display:flex;gap:8px;margin:14px 0 4px}
+.subtabs button{flex:1;padding:10px;border-radius:10px;border:2px solid transparent;background:var(--card2);color:var(--text);cursor:pointer;font-weight:700;font-family:inherit}
+.subtabs button.active{border-color:var(--accent);background:rgba(34,211,166,.12)}
+.qstat{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px;text-align:left}
+.qstat td,.qstat th{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.08)}
+.qstat .pc{font-weight:800;white-space:nowrap}
+.qstat .low{color:var(--bad)}.qstat .mid{color:var(--warn)}.qstat .hi{color:var(--good)}
+
+/* Modal + toasts */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-start;justify-content:center;padding:16px;z-index:10;overflow-y:auto}
+.modal .card{max-width:560px;width:100%;margin:auto}
+.note{font-size:.82rem;color:var(--muted);margin-top:8px;line-height:1.5}
+code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px;font-size:.85em}
+footer{text-align:center;color:var(--muted);font-size:.8rem;margin:24px 0 8px}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;display:grid;gap:8px;z-index:50;width:min(92vw,420px)}
+.toast{background:#0b1d26;border:1px solid var(--warn);color:var(--text);padding:11px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:.92rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🌍 Géo<span>Quiz</span></h1>
+    <p>Teste tes connaissances : géomatique, géologie, mines, environnement, hydraulique-assainissement et Python…</p>
+    <button class="chip" id="profBtn" type="button" aria-label="Ouvrir mon profil et ma progression"></button>
+  </header>
+
+  <!-- ACCUEIL -->
+  <section id="home" class="card">
+    <h2>Choisis ton mode</h2>
+    <div class="modes" id="modes" role="group" aria-label="Modes de jeu">
+      <button type="button" class="mode active" data-mode="solo"><div class="ic">🧑‍💻</div><b>Solo</b><small>Seul face aux questions</small></button>
+      <button type="button" class="mode" data-mode="bot"><div class="ic">🤖</div><b>Mode IA</b><small>Contre la machine</small></button>
+      <button type="button" class="mode" data-mode="duo"><div class="ic">👥</div><b>Duo</b><small>Même écran, à tour de rôle</small></button>
+      <button type="button" class="mode" data-mode="room"><div class="ic">🚪</div><b>Salle</b><small>Multijoueur avec un code</small></button>
+      <button type="button" class="mode" data-mode="exam"><div class="ic">📝</div><b>Examen</b><small>Évaluation chronométrée</small></button>
+      <button type="button" class="mode" data-mode="rev"><div class="ic">🔁</div><b>Révision</b><small>Retravaille tes erreurs</small></button>
+    </div>
+
+    <!-- Solo / IA / Duo -->
+    <div id="f-play">
+      <div class="row">
+        <div><label for="p1">Ton pseudo</label><input type="text" id="p1" maxlength="16" placeholder="Joueur 1"></div>
+        <div id="p2box" class="hidden"><label for="p2">Pseudo du joueur 2</label><input type="text" id="p2" maxlength="16" placeholder="Joueur 2"></div>
+        <div id="botbox" class="hidden"><label for="botlvl">Niveau du robot</label>
+          <select id="botlvl"><option value="0.45">Débutant</option><option value="0.7" selected>Intermédiaire</option><option value="0.9">Expert</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="cat">Thème</label>
+          <select id="cat"><option value="all">Tous les thèmes</option><option value="mix5">🎓 Mix : Géologie, Mines, Environnement, Hydraulique, Python</option><option value="visual">🖼️ Quiz visuels (cartes, images, schémas)</option></select></div>
+        <div><label for="diff">Difficulté</label>
+          <select id="diff"><option value="0">Toutes</option><option value="1">Facile</option><option value="2">Moyen</option><option value="3">Difficile</option></select></div>
+      </div>
+      <label for="nq">Nombre de questions</label>
+      <select id="nq"><option>10</option><option>20</option><option>30</option><option>40</option><option selected>50</option></select>
+      <p class="note">Maximum 50 questions. Si un thème contient moins de questions, la partie est ajustée automatiquement.</p>
+      <label for="gt">Chrono global</label>
+      <select id="gt"><option value="15" selected>⏱ 15 minutes (mode examen)</option><option value="0">Sans chrono global</option></select>
+      <button class="btn block" id="start" type="button">🚀 Lancer la partie</button>
+    </div>
+
+    <!-- Examen -->
+    <div id="f-exam" class="hidden">
+      <p class="note">Évaluation chronométrée : pas de correction pendant l'épreuve, tu peux naviguer entre les questions et modifier tes réponses. Score, temps utilisé et correction détaillée à la fin.</p>
+      <div class="row">
+        <div><label for="xcat">Discipline</label><select id="xcat"><option value="all">Toutes les disciplines</option><option value="visual">🖼️ Quiz visuels</option></select></div>
+        <div><label for="xdiff">Difficulté</label><select id="xdiff"><option value="0">Toutes</option><option value="1">Facile</option><option value="2">Moyen</option><option value="3">Difficile</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="xn">Nombre de questions</label><select id="xn"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>50</option></select></div>
+        <div><label for="xdur">Durée totale</label><select id="xdur"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option></select></div>
+      </div>
+      <button class="btn block" id="xstart" type="button">📝 Commencer l'examen</button>
+    </div>
+
+    <!-- Révision -->
+    <div id="f-rev" class="hidden"><div id="revbox"></div></div>
+
+    <!-- Salle -->
+    <div id="f-room" class="hidden">
+      <p class="note" id="connnote"></p>
+      <div class="subtabs" role="tablist"><button type="button" id="tabJoin" class="active" role="tab">Rejoindre avec un code</button><button type="button" id="tabCreate" role="tab">Créer une salle</button></div>
+
+      <div id="r-join">
+        <div class="row">
+          <div><label for="rcode">Code de la salle</label><input type="text" id="rcode" maxlength="5" placeholder="ABCDE" autocomplete="off" style="text-transform:uppercase;letter-spacing:.3em;font-weight:700"></div>
+          <div><label for="rjname">Ton pseudo</label><input type="text" id="rjname" maxlength="16" placeholder="Pseudo"></div>
+        </div>
+        <button class="btn block" id="rjoin" type="button">🚪 Rejoindre la salle</button>
+        <div class="err" id="rjerr" role="alert"></div>
+        <div class="sec"><h3>Salles publiques ouvertes</h3><div id="pubList"><p class="note">Aucune salle publique détectée pour le moment.</p></div></div>
+      </div>
+
+      <div id="r-create" class="hidden">
+        <div class="row">
+          <div><label for="rname">Ton pseudo (organisateur)</label><input type="text" id="rname" maxlength="16" placeholder="Organisateur"></div>
+          <div><label for="rcat">Discipline</label><select id="rcat"><option value="all">Toutes les disciplines (sauf Python)</option></select></div>
+        </div>
+        <div class="row3">
+          <div><label for="rn">Questions (max. 30)</label><select id="rn"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>25</option><option>30</option></select></div>
+          <div><label for="rdiff">Difficulté</label><select id="rdiff"><option value="0">Toutes</option><option value="1">Facile</option><option value="2">Moyen</option><option value="3">Difficile</option></select></div>
+          <div><label for="rlim">Temps / question</label><select id="rlim"><option value="10">10 s</option><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option></select></div>
+        </div>
+        <div class="row">
+          <div><label for="rmax">Participants max.</label><select id="rmax"><option>2</option><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option></select></div>
+          <div><label for="rpriv">Visibilité</label><select id="rpriv"><option value="1" selected>🔒 Privée (accès par code)</option><option value="0">🌐 Publique (visible dans la liste)</option></select></div>
+        </div>
+        <label class="check"><input type="checkbox" id="rteach"> 🎓 Mode enseignant : j'anime sans jouer et je suis les résultats par question</label>
+        <p class="note">La discipline Python n'est pas disponible en salle. Les règles de points sont affichées à tous avant le départ.</p>
+        <button class="btn block" id="rcreate" type="button">✨ Créer la salle</button>
+        <div class="err" id="rcerr" role="alert"></div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:14px"><button class="link" id="openSet" type="button">⚙️ Réglages (IA de correction, connexion salle)</button></div>
+
+    <div class="board"><h2>🏆 Classements</h2>
+      <div class="filters">
+        <select id="lbCat" aria-label="Discipline"><option value="all">Toutes disciplines</option></select>
+        <select id="lbPer" aria-label="Période"><option value="all">Global</option><option value="week">7 derniers jours</option><option value="month">30 derniers jours</option></select>
+        <select id="lbMode" aria-label="Mode"><option value="all">Tous les modes</option><option value="Solo">Solo</option><option value="vs Machine">vs Machine</option><option value="À deux">À deux</option><option value="Salle">Salle</option></select>
+      </div>
+      <ol id="lb"></ol>
+      <p class="note">⚠️ Les scores dépendent des conditions de jeu (nombre de questions, difficulté, mode) : elles sont indiquées pour chaque ligne. Classement enregistré sur cet appareil.</p>
+    </div>
+  </section>
+
+  <!-- JEU -->
+  <section id="game" class="hidden">
+    <div class="scorebar" id="scorebar"></div>
+    <div class="card">
+      <div class="topline"><span id="qcount"></span><span id="gtime"></span><span id="tleft"></span></div>
+      <div class="timer" id="timer"><i></i></div>
+      <div><span class="tag" id="tcat"></span><span class="tag" id="tdiff"></span><span class="tag" id="ttype"></span><span class="tag vis hidden" id="tvis"></span></div>
+      <div class="question" id="qtext"></div>
+      <div id="qmedia"></div>
+      <div id="answer"></div>
+      <div id="thinking" class="thinking hidden">🧠 L'IA corrige ta réponse…</div>
+      <div id="feedback" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- EXAMEN -->
+  <section id="exam" class="hidden">
+    <div class="card">
+      <div class="topline"><span id="xcount"></span><span id="xtime"></span></div>
+      <div class="palette" id="xpal"></div>
+      <div><span class="tag" id="xtcat"></span><span class="tag" id="xtdiff"></span><span class="tag" id="xttype"></span></div>
+      <div class="question" id="xqtext"></div>
+      <div id="xmedia"></div>
+      <div id="xans"></div>
+      <div class="navrow">
+        <button class="btn ghost" id="xprev" type="button">← Précédente</button>
+        <button class="btn ghost" id="xnext" type="button">Suivante →</button>
+        <button class="btn" id="xfinish" type="button">✔ Terminer l'examen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SALLE -->
+  <section id="room" class="hidden"><div id="roomView"></div></section>
+
+  <!-- FIN -->
+  <section id="end" class="card final hidden"></section>
+
+  <footer>GéoQuiz • Un jeu pour apprendre la géomatique et les géosciences en s'amusant</footer>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<!-- RÉGLAGES -->
+<div class="modal hidden" id="modal">
+  <div class="card">
+    <h2>⚙️ Réglages</h2>
+    <h3>IA de correction</h3>
+    <p class="note">Par défaut, les réponses libres sont corrigées par le <b>moteur IA intégré</b> (analyse sémantique par concepts, synonymes et tolérance aux fautes d'orthographe). Tu peux brancher une IA distante (ex. un petit serveur qui appelle un LLM).</p>
+    <label for="endpoint">URL de l'API de correction (optionnel)</label>
+    <input type="url" id="endpoint" placeholder="https://mon-serveur.com/api/corriger">
+    <p class="note">Requête <code>POST</code> JSON : <code>{question, reponse_attendue, reponse_joueur}</code><br>
+    Réponse attendue : <code>{"score": 0 à 1, "feedback": "texte"}</code><br>
+    Si l'API est indisponible, le moteur intégré prend automatiquement le relais.</p>
+    <h3 style="margin-top:22px">Connexion du mode Salle</h3>
+    <label for="connmode">Mode de connexion</label>
+    <select id="connmode"><option value="local">Cet appareil (onglets du même navigateur – test / démo)</option><option value="supabase">En ligne (Supabase Realtime – parties à distance)</option></select>
+    <div id="supabox" class="hidden">
+      <label for="supaurl">URL du projet Supabase</label><input type="url" id="supaurl" placeholder="https://xxxx.supabase.co">
+      <label for="supakey">Clé publique « anon »</label><input type="password" id="supakey" placeholder="eyJ…" autocomplete="off">
+      <p class="note">Aucune table n'est nécessaire : la salle utilise uniquement les canaux <b>Realtime Broadcast</b> de Supabase (Realtime doit être activé sur le projet). Ne colle jamais ici la clé « service_role ».</p>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button class="btn" id="saveSet" type="button">Enregistrer</button>
+      <button class="btn ghost" id="closeSet" type="button">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFIL -->
+<div class="modal hidden" id="pmodal">
+  <div class="card" id="pcard"></div>
+</div>
+
+<script>
+/* Aide : habillage des schémas SVG des quiz visuels */
+const SVG=(w,h,alt,inner)=>`<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${alt}" font-family="Segoe UI,system-ui,sans-serif" font-size="11">${inner}</svg>`;
+/* =========================================================
+   BANQUE DE QUESTIONS
+   types : qcm | vf | num | free
+   ========================================================= */
+const K=(label,...stems)=>({l:label,k:[label,...stems]}); // groupe de concepts pour la correction IA
+
+const QUESTIONS=[
+ // ---------- SIG ----------
+ {cat:"SIG",diff:1,type:"qcm",q:"Que signifie l'acronyme SIG ?",
+  opts:["Système d'Information Géographique","Service Interne de Gestion","Système d'Imagerie Globale","Station d'Information Géodésique"],a:0,
+  ex:"Un SIG permet de saisir, stocker, analyser et représenter des données géographiques."},
+ {cat:"SIG",diff:1,type:"qcm",q:"Quel logiciel est un SIG libre et open source ?",
+  opts:["ArcGIS Pro","QGIS","MapInfo","AutoCAD Map"],a:1,ex:"QGIS est un SIG libre multiplateforme, sous licence GPL."},
+ {cat:"SIG",diff:2,type:"qcm",q:"Quelle opération crée une zone autour d'un objet à une distance donnée ?",
+  opts:["Intersection","Union","Zone tampon (buffer)","Jointure spatiale"],a:2,ex:"Le buffer produit un polygone englobant tous les points situés à moins d'une distance donnée de l'objet."},
+ {cat:"SIG",diff:1,type:"free",q:"Qu'est-ce que la géomatique ?",
+  ref:"La géomatique est la discipline qui regroupe l'acquisition, le traitement, l'analyse et la diffusion des données géographiques (spatiales).",
+  groups:[K("acquisition","collecte","saisie","capture","mesure"),K("traitement","analyse","gestion","stockage","diffusion"),K("données","donnees","information"),K("géographique","geographique","spatial","territoire","geolocalis","localis")],
+  ex:"La géomatique combine géodésie, topographie, télédétection, SIG, cartographie et informatique."},
+ {cat:"SIG",diff:2,type:"free",q:"Quelle est la différence entre une donnée raster et une donnée vectorielle ?",
+  ref:"Le raster est une grille de pixels (cellules) portant une valeur ; le vecteur décrit des objets par des points, lignes et polygones.",
+  groups:[K("pixel","cellule","grille","matrice","maille"),K("point","ligne","polygone","arc","objet","entite"),K("raster","image"),K("vecteur","vectoriel")],
+  ex:"Raster : MNT, images satellites. Vecteur : routes, limites administratives, bâtiments."},
+ {cat:"SIG",diff:3,type:"free",q:"Qu'est-ce que la topologie dans un SIG ?",
+  ref:"La topologie décrit les relations spatiales (adjacence, connexité, inclusion) entre les entités, ce qui garantit la cohérence géométrique des données.",
+  groups:[K("relation","adjacen","connect","contigu","inclusion","voisinage"),K("spatial","geometr","entite","objet"),K("coherence","integrite","regle","validation","erreur")],
+  ex:"Elle permet de détecter des erreurs : polygones qui se chevauchent, lignes non connectées, trous…"},
+ {cat:"SIG",diff:2,type:"free",q:"Expliquez ce qu'est une jointure spatiale.",
+  ref:"Une jointure spatiale associe les attributs de deux couches selon leur relation géographique (intersection, inclusion, proximité).",
+  groups:[K("attribut","donnees","information","table"),K("couche","table","jeu de donnees"),K("relation","intersect","inclu","contient","proximit","position","localisation"),K("spatial","geograph")],
+  ex:"Exemple : rattacher à chaque école la commune dans laquelle elle se situe."},
+ {cat:"SIG",diff:2,type:"free",q:"Que sont les métadonnées géographiques ?",
+  ref:"Ce sont des données qui décrivent les données géographiques : origine, date, précision, système de coordonnées, propriétaire, licence.",
+  groups:[K("décrivent","decri","informations sur","donnees sur","donnees des donnees"),K("origine","source","auteur","producteur","proprietaire"),K("qualite","precision","date","systeme de coordonnees","licence","resolution")],
+  ex:"Elles suivent des normes comme ISO 19115 et facilitent le partage et la recherche des données."},
+
+ // ---------- Données & formats ----------
+ {cat:"Données",diff:1,type:"qcm",q:"Lequel de ces formats est un format raster ?",
+  opts:["Shapefile","GeoJSON","GeoTIFF","KML"],a:2,ex:"GeoTIFF est une image TIFF géoréférencée. Les autres sont vectoriels."},
+ {cat:"Données",diff:2,type:"qcm",q:"Quel format est une base de données légère, basée sur SQLite, standardisée par l'OGC ?",
+  opts:["GeoPackage","GPX","GML","DXF"],a:0,ex:"Le GeoPackage (.gpkg) stocke vecteurs, rasters et tables dans un seul fichier."},
+ {cat:"Données",diff:1,type:"vf",q:"Un Shapefile est constitué d'un seul fichier .shp.",a:false,
+  ex:"Il comprend au minimum .shp (géométrie), .shx (index) et .dbf (attributs), souvent aussi .prj."},
+ {cat:"Données",diff:1,type:"vf",q:"PostGIS est une extension spatiale de PostgreSQL.",a:true,
+  ex:"PostGIS ajoute les types géométriques et des centaines de fonctions spatiales à PostgreSQL."},
+ {cat:"Données",diff:2,type:"vf",q:"Le format GeoJSON utilise par défaut le système WGS 84 (longitude, latitude).",a:true,
+  ex:"La spécification RFC 7946 impose WGS 84 avec l'ordre longitude, latitude."},
+ {cat:"Données",diff:2,type:"qcm",q:"Quel service OGC permet de récupérer les entités vectorielles elles-mêmes (et pas seulement une image) ?",
+  opts:["WMS","WFS","WMTS","CSW"],a:1,ex:"WFS (Web Feature Service) renvoie les géométries et attributs ; WMS renvoie des images de cartes."},
+ {cat:"Données",diff:1,type:"qcm",q:"Quel service OGC renvoie une carte sous forme d'image ?",
+  opts:["WMS","WFS","WCS","SOS"],a:0,ex:"WMS = Web Map Service."},
+ {cat:"Données",diff:2,type:"num",q:"Combien de bandes comporte une image couleur RVB classique ?",a:3,tol:0,ex:"Rouge, Vert, Bleu : 3 bandes."},
+
+ // ---------- Cartographie & projections ----------
+ {cat:"Cartographie",diff:1,type:"qcm",q:"Quel code EPSG correspond à WGS 84 (coordonnées géographiques) ?",
+  opts:["2154","3857","4326","32631"],a:2,ex:"EPSG:4326 = WGS 84 lon/lat. EPSG:3857 = Web Mercator, EPSG:2154 = Lambert-93."},
+ {cat:"Cartographie",diff:2,type:"qcm",q:"Quel code EPSG correspond au Web Mercator utilisé par Google Maps et OpenStreetMap ?",
+  opts:["4326","3857","2154","4269"],a:1,ex:"EPSG:3857 est la projection des tuiles web."},
+ {cat:"Cartographie",diff:2,type:"qcm",q:"Une projection « conforme » conserve…",
+  opts:["Les surfaces","Les distances","Les angles et les formes locales","Les directions et les surfaces"],a:2,ex:"Mercator est conforme : elle conserve les angles mais déforme fortement les surfaces vers les pôles."},
+ {cat:"Cartographie",diff:1,type:"vf",q:"Une projection cartographique peut conserver à la fois les distances, les angles et les surfaces.",a:false,
+  ex:"Impossible de projeter une sphère sur un plan sans déformation : on choisit la propriété à préserver."},
+ {cat:"Cartographie",diff:1,type:"num",q:"Sur une carte au 1/50 000, 2 cm représentent combien de mètres sur le terrain ?",a:1000,tol:0,
+  ex:"2 cm × 50 000 = 100 000 cm = 1 000 m."},
+ {cat:"Cartographie",diff:2,type:"num",q:"Quelle est approximativement la longueur (en km) d'un degré de latitude ?",a:111,tol:3,
+  ex:"Environ 111 km (40 000 km / 360°)."},
+ {cat:"Cartographie",diff:1,type:"num",q:"Quelle est la valeur maximale d'une latitude, en degrés ?",a:90,tol:0,ex:"De -90° (pôle Sud) à +90° (pôle Nord)."},
+ {cat:"Cartographie",diff:2,type:"free",q:"Qu'est-ce qu'un système de coordonnées de référence (CRS) ?",
+  ref:"Un CRS est un système qui permet de définir la position d'un point à la surface de la Terre à l'aide de coordonnées, en s'appuyant sur un datum/ellipsoïde et éventuellement une projection.",
+  groups:[K("système","referentiel","cadre","repere"),K("coordonnée","coordonnee","coordonn"),K("position","localis","situer","terre","surface"),K("datum","ellipsoide","projection","geodesique")],
+  ex:"On distingue les CRS géographiques (lon/lat) et projetés (X/Y en mètres)."},
+ {cat:"Cartographie",diff:2,type:"free",q:"À quoi sert le géoréférencement d'une image ou d'une carte scannée ?",
+  ref:"Il sert à associer l'image à des coordonnées réelles dans un système de référence, pour la localiser et la superposer à d'autres données.",
+  groups:[K("image","carte","raster","scan"),K("coordonnée","coordonn","systeme de reference","crs"),K("localiser","position","caler","associer","attribuer","superpos")],
+  ex:"On utilise des points de contrôle (GCP) et une transformation (polynomiale, affine…)."},
+ {cat:"Cartographie",diff:3,type:"free",q:"Expliquez le principe d'une zone tampon (buffer) et donnez un exemple d'usage.",
+  ref:"Un buffer est un polygone créé autour d'un objet (point, ligne, polygone) à une distance donnée, par exemple 100 m autour d'une rivière pour définir une zone inondable.",
+  groups:[K("zone","perimetre","polygone","aire","surface"),K("distance","rayon","autour","largeur"),K("objet","entite","point","ligne","riviere","route"),K("exemple","par exemple","ex :","protection","impact","proximite")],
+  ex:"Usages : périmètres de protection, zones d'influence, analyses de proximité."},
+
+ // ---------- GNSS ----------
+ {cat:"GNSS",diff:1,type:"qcm",q:"Quel système de navigation par satellites est européen ?",
+  opts:["GPS","GLONASS","Galileo","BeiDou"],a:2,ex:"GPS (USA), GLONASS (Russie), Galileo (UE), BeiDou (Chine)."},
+ {cat:"GNSS",diff:1,type:"vf",q:"Le GPS est le système de positionnement par satellites américain.",a:true,ex:"GPS = Global Positioning System, géré par les États-Unis."},
+ {cat:"GNSS",diff:2,type:"num",q:"Combien de satellites minimum faut-il pour calculer une position 3D (x, y, z + horloge) ?",a:4,tol:0,
+  ex:"4 inconnues (x, y, z et l'erreur d'horloge du récepteur) ⇒ 4 satellites."},
+ {cat:"GNSS",diff:2,type:"free",q:"Que signifie GNSS et à quoi sert-il ?",
+  ref:"GNSS (Global Navigation Satellite System) désigne l'ensemble des constellations de satellites de navigation (GPS, Galileo…) qui permettent de se positionner et de naviguer partout sur Terre.",
+  groups:[K("système","constellation","ensemble"),K("satellite"),K("navigation","positionnement","position","localisation","geolocalis"),K("global","mondial","terre","monde")],
+  ex:"Le positionnement se fait par trilatération à partir du temps de propagation des signaux."},
+ {cat:"GNSS",diff:3,type:"qcm",q:"Quelle technique GNSS permet d'atteindre une précision centimétrique en temps réel ?",
+  opts:["Le GPS de navigation simple","Le RTK","Le WiFi positioning","Le cell-ID"],a:1,ex:"Le RTK (Real Time Kinematic) utilise une station de base et les phases porteuses pour corriger les erreurs."},
+
+ // ---------- Télédétection ----------
+ {cat:"Télédétection",diff:2,type:"qcm",q:"Comment calcule-t-on le NDVI ?",
+  opts:["(PIR − Rouge) / (PIR + Rouge)","(Rouge − PIR) / (Rouge × PIR)","PIR × Rouge","(Vert − Bleu) / (Vert + Bleu)"],a:0,
+  ex:"NDVI = (PIR − R) / (PIR + R). Il varie de −1 à +1 ; la végétation dense a un NDVI élevé."},
+ {cat:"Télédétection",diff:3,type:"num",q:"Calcule le NDVI pour PIR = 0,6 et Rouge = 0,2.",a:0.5,tol:0.01,
+  ex:"(0,6 − 0,2) / (0,6 + 0,2) = 0,4 / 0,8 = 0,5."},
+ {cat:"Télédétection",diff:2,type:"qcm",q:"Quel capteur actif mesure la distance avec un faisceau laser ?",
+  opts:["Radiomètre","LiDAR","Spectromètre passif","Caméra thermique"],a:1,ex:"Le LiDAR mesure le temps aller-retour de l'impulsion laser pour produire des nuages de points 3D."},
+ {cat:"Télédétection",diff:1,type:"free",q:"Définissez la télédétection.",
+  ref:"La télédétection est l'ensemble des techniques permettant d'observer et de mesurer des objets à distance, sans contact, grâce au rayonnement électromagnétique enregistré par des capteurs (satellites, avions, drones).",
+  groups:[K("observ","acquisition","mesure","etude","information","analyse"),K("distance","sans contact"),K("rayonnement","electromagnet","onde","signal","lumiere"),K("capteur","satellite","avion","drone","senseur")],
+  ex:"On distingue capteurs passifs (lumière du soleil) et actifs (radar, LiDAR)."},
+ {cat:"Télédétection",diff:2,type:"free",q:"Qu'est-ce que la résolution spatiale d'une image satellite ?",
+  ref:"C'est la taille au sol représentée par un pixel de l'image : plus elle est petite, plus l'image est détaillée.",
+  groups:[K("taille","dimension","surface","superficie","largeur"),K("pixel"),K("sol","terrain","terre","surface au sol")],
+  ex:"Sentinel-2 : 10 m ; Landsat : 30 m ; images très haute résolution : < 1 m."},
+
+ // ================= NOUVEAUX THÈMES (Géologie, Mines, Environnement, Hydraulique-Assainissement, Python) =================
+ // ---------- GÉOLOGIE ----------
+ {cat:"Géologie",diff:1,type:"qcm",q:"Quel type de roche se forme par refroidissement et solidification du magma ?",
+  opts:["Roche magmatique","Roche sédimentaire","Roche métamorphique","Roche détritique"],a:0,ex:"Les roches magmatiques (ou ignées) cristallisent à partir d'un magma : plutoniques en profondeur (granite), volcaniques en surface (basalte)."},
+ {cat:"Géologie",diff:1,type:"qcm",q:"Le granite est une roche…",
+  opts:["magmatique plutonique","sédimentaire chimique","métamorphique","volcanique à grain fin"],a:0,ex:"Le granite refroidit lentement en profondeur, ce qui donne de gros cristaux visibles à l'œil nu (quartz, feldspaths, micas)."},
+ {cat:"Géologie",diff:1,type:"qcm",q:"Le calcaire est une roche principalement composée de…",
+  opts:["carbonate de calcium (CaCO₃)","silice (SiO₂)","oxyde de fer","sulfate de calcium"],a:0,ex:"Le calcaire est une roche sédimentaire riche en calcite (CaCO₃), souvent d'origine biologique ou chimique."},
+ {cat:"Géologie",diff:2,type:"qcm",q:"Le marbre résulte du métamorphisme de quelle roche ?",
+  opts:["Le calcaire","Le granite","Le grès","L'argile"],a:0,ex:"Sous l'effet de la chaleur et de la pression, le calcaire recristallise en marbre."},
+ {cat:"Géologie",diff:1,type:"vf",q:"La croûte continentale est en moyenne plus épaisse que la croûte océanique.",a:true,
+  ex:"La croûte continentale fait environ 30 à 40 km (jusqu'à 70 km sous les chaînes de montagnes), contre 5 à 10 km pour la croûte océanique."},
+ {cat:"Géologie",diff:1,type:"qcm",q:"Quelle échelle sert à classer les minéraux selon leur dureté ?",
+  opts:["L'échelle de Mohs","L'échelle de Richter","L'échelle de Beaufort","L'échelle de Mercalli"],a:0,ex:"L'échelle de Mohs va de 1 (talc) à 10 (diamant)."},
+ {cat:"Géologie",diff:2,type:"qcm",q:"Quelle discontinuité sépare la croûte terrestre du manteau ?",
+  opts:["Le Moho","La discontinuité de Gutenberg","La discontinuité de Lehmann","Le Rift"],a:0,ex:"La discontinuité de Mohorovičić (Moho) marque un saut de vitesse des ondes sismiques entre la croûte et le manteau."},
+ {cat:"Géologie",diff:2,type:"qcm",q:"Qui a proposé la théorie de la dérive des continents en 1912 ?",
+  opts:["Alfred Wegener","Charles Darwin","James Hutton","Harry Hess"],a:0,ex:"Alfred Wegener a avancé que les continents avaient été réunis dans un supercontinent, la Pangée."},
+ {cat:"Géologie",diff:2,type:"vf",q:"Le basalte est une roche volcanique à grain fin.",a:true,
+  ex:"Le basalte se forme par refroidissement rapide de la lave : les cristaux n'ont pas le temps de grossir."},
+ {cat:"Géologie",diff:2,type:"qcm",q:"Les dinosaures non aviens ont disparu à la fin de quelle période ?",
+  opts:["Le Crétacé","Le Jurassique","Le Trias","Le Permien"],a:0,ex:"L'extinction de la fin du Crétacé, il y a environ 66 millions d'années, est liée notamment à l'impact de Chicxulub."},
+ {cat:"Géologie",diff:3,type:"qcm",q:"Dans une faille normale, le compartiment supérieur (le toit) …",
+  opts:["descend par rapport au mur","monte par rapport au mur","reste immobile","coulisse uniquement à l'horizontale"],a:0,ex:"Une faille normale traduit un régime d'extension : le toit glisse vers le bas."},
+ {cat:"Géologie",diff:3,type:"qcm",q:"Quelle région du Sénégal appartient à la boutonnière précambrienne de Kédougou-Kéniéba ?",
+  opts:["Le Sénégal oriental (Kédougou)","Saint-Louis","Ziguinchor","Thiès"],a:0,ex:"Le Sénégal oriental expose des roches birimiennes du socle ouest-africain, riches en or, tandis que l'ouest appartient au bassin sédimentaire sénégalo-mauritanien."},
+ {cat:"Géologie",diff:3,type:"num",q:"Quel est l'âge approximatif de la Terre, en milliards d'années ?",a:4.5,tol:0.1,
+  ex:"La Terre s'est formée il y a environ 4,54 milliards d'années."},
+
+ // ---------- MINES ----------
+ {cat:"Mines",diff:1,type:"qcm",q:"Quel métal précieux est exploité à Sabodala, dans l'est du Sénégal ?",
+  opts:["L'or","La bauxite","Le cuivre","Le zinc"],a:0,ex:"Sabodala est une mine d'or située dans la région de Kédougou."},
+ {cat:"Mines",diff:2,type:"qcm",q:"Dans quelle région du Sénégal se trouve la mine de phosphate de Taïba ?",
+  opts:["Thiès","Kolda","Matam","Fatick"],a:0,ex:"Les Industries Chimiques du Sénégal (ICS) exploitent le phosphate de Taïba dans la région de Thiès."},
+ {cat:"Mines",diff:2,type:"qcm",q:"Que produit principalement la Grande Côte Opérations (GCO) au Sénégal ?",
+  opts:["Des sables minéralisés (zircon, ilménite)","De l'or","Du phosphate","Du minerai de fer"],a:0,ex:"GCO exploite par dragage les sables lourds de la côte nord, riches en zircon et en minéraux de titane."},
+ {cat:"Mines",diff:2,type:"qcm",q:"Le gisement de fer le plus connu du Sénégal oriental se situe le long de quel cours d'eau ?",
+  opts:["La Falémé","La Casamance","Le Saloum","Le Ferlo"],a:0,ex:"Le gisement de fer de la Falémé, à la frontière avec le Mali, est l'un des grands projets miniers du pays."},
+ {cat:"Mines",diff:1,type:"vf",q:"Une mine à ciel ouvert est adaptée aux gisements proches de la surface.",a:true,
+  ex:"Quand le minerai est peu profond, l'exploitation à ciel ouvert est généralement plus économique que la mine souterraine."},
+ {cat:"Mines",diff:2,type:"qcm",q:"Comment appelle-t-on la teneur minimale en dessous de laquelle l'exploitation n'est plus rentable ?",
+  opts:["La teneur de coupure","La teneur moyenne","La teneur maximale","La teneur de fond"],a:0,ex:"La teneur de coupure (cut-off grade) sépare le minerai économique du stérile."},
+ {cat:"Mines",diff:1,type:"qcm",q:"Quelle technique d'exploration consiste à extraire des cylindres de roche pour les analyser ?",
+  opts:["Le forage carotté","Le dragage","Le sondage radar","Le tamisage"],a:0,ex:"Les carottes permettent de décrire la géologie et d'analyser la teneur en profondeur."},
+ {cat:"Mines",diff:2,type:"qcm",q:"Quel procédé chimique est le plus utilisé pour récupérer l'or à partir du minerai broyé ?",
+  opts:["La cyanuration","La distillation","La galvanisation","La saponification"],a:0,ex:"L'or est dissous dans une solution de cyanure, puis récupéré sur du charbon actif."},
+ {cat:"Mines",diff:1,type:"qcm",q:"À quoi sert principalement le phosphate extrait des mines ?",
+  opts:["À fabriquer des engrais","À produire de l'acier","À fabriquer du verre","À produire du carburant"],a:0,ex:"Le phosphore est un élément essentiel pour la croissance des plantes : le phosphate est la base des engrais."},
+ {cat:"Mines",diff:3,type:"qcm",q:"À quoi sert le code JORC ?",
+  opts:["À déclarer et classer les ressources et réserves minérales","À mesurer la dureté des roches","À calibrer des récepteurs GPS","À évaluer la qualité de l'eau"],a:0,ex:"Le code JORC est un standard international de reporting des résultats d'exploration, des ressources et des réserves minérales."},
+ {cat:"Mines",diff:3,type:"qcm",q:"Quelle méthode géostatistique fournit la meilleure estimation linéaire non biaisée d'une teneur en un point non échantillonné ?",
+  opts:["Le krigeage","L'analyse en composantes principales","Le test de Student","L'histogramme"],a:0,ex:"Le krigeage utilise le variogramme pour pondérer les échantillons voisins et minimiser la variance d'estimation."},
+ {cat:"Mines",diff:2,type:"num",q:"Un échantillon contient 5 g d'or pour 2 tonnes de minerai. Quelle est la teneur en g/t ?",a:2.5,tol:0,
+  ex:"Teneur = 5 g ÷ 2 t = 2,5 g/t."},
+
+ // ---------- ENVIRONNEMENT ----------
+ {cat:"Environnement",diff:1,type:"qcm",q:"Quel gaz est le principal gaz à effet de serre émis par les activités humaines ?",
+  opts:["Le dioxyde de carbone (CO₂)","L'azote (N₂)","L'oxygène (O₂)","L'argon (Ar)"],a:0,ex:"Le CO₂ provient surtout de la combustion des énergies fossiles et de la déforestation."},
+ {cat:"Environnement",diff:1,type:"vf",q:"La mangrove protège les côtes contre l'érosion.",a:true,
+  ex:"Les racines des palétuviers fixent les sédiments et amortissent les vagues. Elle abrite aussi de nombreuses espèces (Saloum, Casamance)."},
+ {cat:"Environnement",diff:2,type:"qcm",q:"Comment appelle-t-on l'étude qui évalue les effets probables d'un projet sur l'environnement avant sa réalisation ?",
+  opts:["Étude d'impact environnemental et social (EIES)","Bilan carbone","Audit financier","Plan de masse"],a:0,ex:"L'EIES identifie les impacts d'un projet et propose des mesures pour les éviter, les réduire ou les compenser."},
+ {cat:"Environnement",diff:2,type:"qcm",q:"Quelle convention internationale de 1971 protège les zones humides ?",
+  opts:["La convention de Ramsar","Le protocole de Kyoto","La convention de Bâle","Le protocole de Montréal"],a:0,ex:"Le Djoudj et le delta du Saloum font partie des sites Ramsar du Sénégal."},
+ {cat:"Environnement",diff:1,type:"qcm",q:"Le Parc national des oiseaux du Djoudj est situé dans la vallée de quel fleuve ?",
+  opts:["Le fleuve Sénégal","La Gambie","La Casamance","La Falémé"],a:0,ex:"Le Djoudj, près de Saint-Louis, est un site du patrimoine mondial et un refuge pour des millions d'oiseaux migrateurs."},
+ {cat:"Environnement",diff:2,type:"qcm",q:"Quel accord international vise à protéger la couche d'ozone ?",
+  opts:["Le protocole de Montréal","L'accord de Paris","La convention de Ramsar","Le protocole de Nagoya"],a:0,ex:"Adopté en 1987, il a permis de supprimer progressivement les CFC."},
+ {cat:"Environnement",diff:2,type:"qcm",q:"L'accord de Paris (2015) vise à limiter le réchauffement mondial bien en dessous de…",
+  opts:["2 °C","4 °C","5 °C","0,5 °C"],a:0,ex:"L'accord vise nettement moins de 2 °C par rapport à l'ère préindustrielle, en poursuivant l'objectif de 1,5 °C."},
+ {cat:"Environnement",diff:1,type:"qcm",q:"Quel projet africain vise à restaurer les terres dégradées à travers le Sahel ?",
+  opts:["La Grande Muraille Verte","Le barrage de Manantali","Le canal du Cayor","Le projet Dakar-Bamako"],a:0,ex:"L'initiative de la Grande Muraille Verte lutte contre la désertification de Dakar à Djibouti."},
+ {cat:"Environnement",diff:2,type:"vf",q:"La désertification désigne uniquement l'avancée des dunes de sable.",a:false,
+  ex:"Elle désigne la dégradation des terres en zones arides, semi-arides et subhumides sèches, due au climat et aux activités humaines."},
+ {cat:"Environnement",diff:2,type:"qcm",q:"L'eutrophisation d'un plan d'eau est principalement due à un excès de…",
+  opts:["nutriments (azote, phosphore)","sel","métaux lourds","chaleur uniquement"],a:0,ex:"L'excès de nutriments provoque une prolifération d'algues, puis un manque d'oxygène qui asphyxie la faune."},
+ {cat:"Environnement",diff:3,type:"qcm",q:"Une pluie est dite « acide » lorsque son pH est inférieur à environ…",
+  opts:["5,6","7","8,5","9"],a:0,ex:"L'eau de pluie normale est légèrement acide (pH ≈ 5,6) à cause du CO₂ dissous."},
+ {cat:"Environnement",diff:2,type:"num",q:"Combien d'Objectifs de développement durable (ODD) l'ONU a-t-elle adoptés en 2015 ?",a:17,tol:0,
+  ex:"Les 17 ODD de l'Agenda 2030 couvrent notamment l'eau propre (ODD 6) et l'action pour le climat (ODD 13)."},
+ {cat:"Environnement",diff:1,type:"vf",q:"Le recyclage permet de réduire la quantité de déchets mis en décharge.",a:true,
+  ex:"Recycler économise aussi des matières premières et de l'énergie."},
+
+ // ---------- HYDRAULIQUE-ASSAINISSEMENT ----------
+ {cat:"Hydraulique-Assainissement",diff:1,type:"qcm",q:"Qu'est-ce qu'un aquifère ?",
+  opts:["Une formation perméable qui contient de l'eau exploitable","Un type de pompe","Un ouvrage de stockage en béton","Une station d'épuration"],a:0,ex:"Un aquifère est une couche de roche ou de sédiments poreux et perméables capable de stocker et de laisser circuler l'eau."},
+ {cat:"Hydraulique-Assainissement",diff:2,type:"qcm",q:"La loi de Darcy décrit l'écoulement de l'eau dans…",
+  opts:["un milieu poreux saturé","une conduite sous pression","un canal à ciel ouvert","l'atmosphère"],a:0,ex:"La loi de Darcy relie le débit à la conductivité hydraulique, à la section et au gradient hydraulique."},
+ {cat:"Hydraulique-Assainissement",diff:2,type:"qcm",q:"Une nappe captive est limitée à son toit par…",
+  opts:["une couche imperméable","la surface du sol","l'atmosphère","une couche de sable"],a:0,ex:"Une nappe captive est sous pression : un forage peut y devenir artésien."},
+ {cat:"Hydraulique-Assainissement",diff:1,type:"qcm",q:"Qu'appelle-t-on bassin versant ?",
+  opts:["Le territoire dont les eaux convergent vers un même exutoire","Un bassin de stockage d'eau potable","Une zone inondée en permanence","Un réservoir souterrain"],a:0,ex:"Les limites du bassin versant sont les lignes de crête (lignes de partage des eaux)."},
+ {cat:"Hydraulique-Assainissement",diff:1,type:"num",q:"Un robinet débite 0,5 L/s. Quel volume (en litres) s'écoule en 1 minute ?",a:30,tol:0,
+  ex:"0,5 L/s × 60 s = 30 L."},
+ {cat:"Hydraulique-Assainissement",diff:1,type:"qcm",q:"Quelle formule relie le débit Q, la vitesse V et la section S d'un écoulement ?",
+  opts:["Q = V × S","Q = V / S","Q = S / V","Q = V + S"],a:0,ex:"C'est l'équation de continuité : avec V en m/s et S en m², Q est en m³/s."},
+ {cat:"Hydraulique-Assainissement",diff:2,type:"qcm",q:"Quel intervalle de pH est généralement recommandé pour l'eau de boisson ?",
+  opts:["6,5 à 8,5","1 à 3","10 à 12","3 à 5"],a:0,ex:"Un pH hors de cet intervalle favorise la corrosion ou l'entartrage et dégrade le goût."},
+ {cat:"Hydraulique-Assainissement",diff:1,type:"qcm",q:"Quel ouvrage individuel prétraite les eaux usées domestiques avant leur infiltration ?",
+  opts:["La fosse septique","Le château d'eau","Le forage","Le déversoir d'orage"],a:0,ex:"La fosse septique retient les matières solides et assure une digestion partielle des matières organiques."},
+ {cat:"Hydraulique-Assainissement",diff:2,type:"qcm",q:"Quelle étape d'une station d'épuration élimine les matières solides sédimentables ?",
+  opts:["La décantation","La désinfection","La filtration membranaire","L'aération"],a:0,ex:"Dans le décanteur, les particules lourdes se déposent au fond sous forme de boues."},
+ {cat:"Hydraulique-Assainissement",diff:3,type:"qcm",q:"Que mesure la DBO5 ?",
+  opts:["L'oxygène consommé par les micro-organismes en 5 jours pour dégrader la matière organique","La dureté de l'eau","La quantité de sels dissous","Le débit d'un cours d'eau sur 5 jours"],a:0,ex:"La demande biochimique en oxygène sur 5 jours indique la charge organique biodégradable d'une eau."},
+ {cat:"Hydraulique-Assainissement",diff:2,type:"qcm",q:"Quel organisme public est chargé de l'assainissement urbain au Sénégal ?",
+  opts:["L'ONAS","La SONES","L'ASER","La SENELEC"],a:0,ex:"L'Office National de l'Assainissement du Sénégal (ONAS) gère l'assainissement collectif en milieu urbain."},
+ {cat:"Hydraulique-Assainissement",diff:1,type:"vf",q:"Le débit d'un forage s'exprime généralement en m³/h.",a:true,
+  ex:"On l'exprime aussi en L/s ou m³/jour."},
+ {cat:"Hydraulique-Assainissement",diff:3,type:"qcm",q:"Quel essai permet de déterminer la transmissivité et le coefficient d'emmagasinement d'un aquifère ?",
+  opts:["L'essai de pompage","L'essai Proctor","L'essai de traction","L'essai au cône"],a:0,ex:"On pompe à débit connu et on suit le rabattement du niveau d'eau (interprétation de Theis ou Jacob)."},
+ {cat:"Hydraulique-Assainissement",diff:1,type:"num",q:"Un réservoir de 20 m³ se remplit à 2 m³/h. Combien d'heures faut-il pour le remplir ?",a:10,tol:0,
+  ex:"Temps = volume ÷ débit = 20 ÷ 2 = 10 h."},
+
+ // ---------- PYTHON ----------
+ {cat:"Python",diff:1,type:"qcm",q:"Quelle fonction affiche du texte à l'écran en Python ?",
+  opts:["print()","echo()","write()","display()"],a:0,ex:"print('Bonjour') affiche Bonjour dans la console."},
+ {cat:"Python",diff:1,type:"qcm",q:"Quel est le type de [1, 2, 3] en Python ?",
+  opts:["list","tuple","dict","set"],a:0,ex:"Les crochets définissent une liste, modifiable (mutable)."},
+ {cat:"Python",diff:1,type:"qcm",q:"Quel symbole commence un commentaire sur une ligne en Python ?",
+  opts:["#","//","--","/*"],a:0,ex:"Tout ce qui suit # est ignoré par l'interpréteur."},
+ {cat:"Python",diff:1,type:"num",q:"Que renvoie len([4, 8, 15, 16]) ?",a:4,tol:0,
+  ex:"len() renvoie le nombre d'éléments de la liste."},
+ {cat:"Python",diff:1,type:"num",q:"Quel est le résultat de 7 // 2 en Python ?",a:3,tol:0,
+  ex:"// est la division entière : 7 // 2 = 3 (et 7 % 2 = 1)."},
+ {cat:"Python",diff:1,type:"num",q:"Quel est le résultat de 2 ** 5 ?",a:32,tol:0,
+  ex:"** est l'opérateur de puissance : 2⁵ = 32."},
+ {cat:"Python",diff:1,type:"qcm",q:"Quel mot-clé permet de définir une fonction ?",
+  opts:["def","function","fun","lambda seulement"],a:0,ex:"def ma_fonction(x): ... définit une fonction."},
+ {cat:"Python",diff:2,type:"qcm",q:"Quelle commande installe une bibliothèque Python ?",
+  opts:["pip install","python get","npm install","apt run"],a:0,ex:"pip est le gestionnaire de paquets de Python."},
+ {cat:"Python",diff:2,type:"qcm",q:"Quelle bibliothèque est la plus utilisée pour manipuler des tableaux de données (DataFrame) ?",
+  opts:["pandas","turtle","tkinter","pygame"],a:0,ex:"pandas offre les DataFrame pour lire, nettoyer et analyser des données tabulaires."},
+ {cat:"Python",diff:2,type:"qcm",q:"Quelle bibliothèque étend pandas aux données géospatiales vectorielles ?",
+  opts:["GeoPandas","Matplotlib","Flask","Requests"],a:0,ex:"GeoPandas gère les géométries (points, lignes, polygones) et lit les shapefiles et GeoPackage."},
+ {cat:"Python",diff:2,type:"qcm",q:"Quel module permet d'automatiser ArcGIS Pro avec Python ?",
+  opts:["arcpy","numpy","tkinter","flask"],a:0,ex:"arcpy donne accès aux outils de géotraitement d'ArcGIS Pro."},
+ {cat:"Python",diff:2,type:"vf",q:"Les tuples sont immuables en Python.",a:true,
+  ex:"Un tuple ne peut pas être modifié après sa création, contrairement à une liste."},
+ {cat:"Python",diff:2,type:"qcm",q:"Que produit [x*x for x in range(4)] ?",
+  opts:["[0, 1, 4, 9]","[1, 4, 9, 16]","[0, 2, 4, 6]","[1, 2, 3, 4]"],a:0,ex:"range(4) donne 0, 1, 2, 3 ; chaque valeur est élevée au carré."},
+ {cat:"Python",diff:3,type:"num",q:"Quelle est la valeur de x après : x = 10 puis x %= 4 ?",a:2,tol:0,
+  ex:"% donne le reste de la division : 10 = 2×4 + 2."},
+ {cat:"Python",diff:3,type:"qcm",q:"Quelle bibliothèque est la référence pour le calcul numérique avec des tableaux multidimensionnels ?",
+  opts:["NumPy","BeautifulSoup","Django","Pillow"],a:0,ex:"NumPy fournit les tableaux ndarray et des opérations vectorisées très rapides."},
+
+ // =====================================================================
+ //  NOUVEAUTÉS : QUIZ VISUELS (schémas SVG intégrés) ET DÉFIS PRATIQUES
+ //  Champs optionnels : svg (schéma), img (URL d'image), alt, legend
+ // =====================================================================
+ // ---------- QUIZ VISUELS ----------
+ {cat:"Cartographie",diff:2,type:"num",q:"Sur ce profil topographique, quelle est la pente moyenne entre A et B (en %) ?",a:10,tol:0,
+  alt:"Profil topographique entre A à 100 m et B à 300 m, distance 2000 m",
+  legend:"Profil schématique (échelle verticale exagérée). A : 100 m d'altitude ; B : 300 m ; distance horizontale AB : 2 000 m.",
+  svg:SVG(360,196,"Profil topographique entre A et B",`
+   <rect width="360" height="196" rx="10" fill="#0e2733"/>
+   <g stroke="#2f5566"><line x1="40" y1="150" x2="340" y2="150"/><line x1="40" y1="30" x2="40" y2="150"/></g>
+   <g stroke="#8fb3c2" stroke-dasharray="3 3"><line x1="40" y1="30" x2="340" y2="30"/><line x1="340" y1="30" x2="340" y2="150"/></g>
+   <polygon points="40,150 70,138 100,142 140,118 180,124 220,90 260,96 300,58 340,30 340,150" fill="rgba(34,211,166,.18)"/>
+   <polyline points="40,150 70,138 100,142 140,118 180,124 220,90 260,96 300,58 340,30" fill="none" stroke="#22d3a6" stroke-width="2.5"/>
+   <circle cx="40" cy="150" r="5" fill="#fbbf24"/><circle cx="340" cy="30" r="5" fill="#fbbf24"/>
+   <g fill="#e8f4f8"><text x="4" y="154">100 m</text><text x="4" y="34">300 m</text>
+   <text x="40" y="168" text-anchor="middle" font-weight="700">A</text><text x="340" y="168" text-anchor="middle" font-weight="700">B</text>
+   <text x="40" y="184" text-anchor="middle">0</text><text x="190" y="184" text-anchor="middle">1 000 m</text><text x="344" y="184" text-anchor="end">2 000 m</text></g>`),
+  ex:"Pente (%) = dénivelé ÷ distance horizontale × 100 = (300 − 100) ÷ 2 000 × 100 = 10 %."},
+
+ {cat:"Cartographie",diff:1,type:"qcm",q:"Sur cette carte en courbes de niveau, sur quel versant la pente est-elle la plus forte ?",
+  opts:["Le versant ouest, où les courbes sont serrées","Le versant est, où les courbes sont espacées","Les deux versants ont la même pente","On ne peut pas le savoir sans photo aérienne"],a:0,
+  alt:"Colline représentée par trois courbes de niveau, serrées à l'ouest et espacées à l'est",
+  legend:"Courbes de niveau tous les 100 m (100, 200 et 300 m). O = ouest, E = est.",
+  svg:SVG(360,196,"Courbes de niveau d'une colline",`
+   <rect width="360" height="196" rx="10" fill="#0e2733"/>
+   <g fill="none" stroke="#22d3a6" stroke-width="2">
+   <ellipse cx="180" cy="95" rx="140" ry="75"/><ellipse cx="165" cy="95" rx="105" ry="52"/><ellipse cx="150" cy="95" rx="70" ry="30"/></g>
+   <g fill="#fbbf24" font-weight="700" font-size="10" text-anchor="middle" stroke="#0e2733" stroke-width="3" paint-order="stroke"><text x="180" y="24">100 m</text><text x="165" y="47">200 m</text><text x="150" y="69">300 m</text></g>
+   <g fill="#e8f4f8" font-weight="700" font-size="14"><text x="14" y="100">O</text><text x="336" y="100">E</text></g>`),
+  ex:"Plus les courbes de niveau sont rapprochées, plus la pente est forte : le même dénivelé (100 m) est franchi sur une distance plus courte."},
+
+ {cat:"Cartographie",diff:1,type:"num",q:"La barre d'échelle représente 2 km. Quelle est la distance réelle entre A et B, en km ?",a:3,tol:0,
+  alt:"Segment AB mesurant une fois et demie la barre d'échelle de 2 km",
+  legend:"Le segment AB mesure une fois et demie la longueur de la barre d'échelle (0 – 2 km).",
+  svg:SVG(360,170,"Segment AB et barre d'échelle",`
+   <rect width="360" height="170" rx="10" fill="#0e2733"/>
+   <line x1="60" y1="60" x2="210" y2="60" stroke="#22d3a6" stroke-width="3"/>
+   <circle cx="60" cy="60" r="5" fill="#fbbf24"/><circle cx="210" cy="60" r="5" fill="#fbbf24"/>
+   <g fill="#e8f4f8" font-weight="700"><text x="52" y="46">A</text><text x="204" y="46">B</text></g>
+   <g stroke="#e8f4f8" stroke-width="2"><line x1="60" y1="130" x2="160" y2="130"/><line x1="60" y1="124" x2="60" y2="136"/><line x1="110" y1="126" x2="110" y2="134"/><line x1="160" y1="124" x2="160" y2="136"/></g>
+   <g stroke="#8fb3c2" stroke-dasharray="3 3"><line x1="60" y1="64" x2="60" y2="124"/><line x1="160" y1="64" x2="160" y2="124"/></g>
+   <g fill="#e8f4f8"><text x="60" y="152" text-anchor="middle">0</text><text x="110" y="152" text-anchor="middle">1</text><text x="160" y="152" text-anchor="middle">2 km</text></g>`),
+  ex:"2 km sont représentés par 100 unités ; AB en mesure 150, soit 1,5 × 2 km = 3 km."},
+
+ {cat:"Cartographie",diff:2,type:"qcm",q:"Cette grille MNT donne l'altitude (en m) de 9 cellules. Vers quelle direction l'eau de ruissellement s'écoulera-t-elle globalement ?",
+  opts:["Vers le sud-ouest","Vers le nord-est","Vers le nord-ouest","Vers le sud-est"],a:0,
+  alt:"Grille MNT de 3 par 3 cellules, altitudes de 8 m au sud-ouest à 16 m au nord-est",
+  legend:"Modèle numérique de terrain (MNT) 3 × 3 ; le nord est en haut. Altitudes en mètres.",
+  svg:SVG(360,230,"Grille MNT 3 par 3 avec altitudes",(()=>{
+    const v=[[12,14,16],[10,12,14],[8,10,12]];let s='<rect width="360" height="230" rx="10" fill="#0e2733"/>';
+    v.forEach((r,y)=>r.forEach((z,x)=>{const t=(z-8)/8;s+=`<rect x="${50+x*70}" y="${12+y*70}" width="68" height="68" fill="rgb(${Math.round(40+t*180)},${Math.round(120+t*60)},${Math.round(110-t*40)})"/><text x="${84+x*70}" y="${52+y*70}" text-anchor="middle" font-size="18" font-weight="700" fill="#042027">${z}</text>`;}));
+    return s+'<g fill="#e8f4f8" font-weight="700" text-anchor="middle"><text x="305" y="60" font-size="13">N</text><line x1="305" y1="130" x2="305" y2="68" stroke="#e8f4f8" stroke-width="2"/><polygon points="305,64 300,76 310,76" fill="#e8f4f8"/></g>';})()),
+  ex:"L'eau s'écoule vers les altitudes les plus basses : la cellule la plus basse (8 m) est au sud-ouest. La cellule la plus haute (16 m) est au nord-est."},
+
+ {cat:"Télédétection",diff:1,type:"num",q:"Sur une image à 10 m de résolution (voir schéma), quelle surface au sol couvre un pixel, en m² ?",a:100,tol:0,
+  alt:"Grille de pixels carrés dont un pixel mesure 10 m de côté",
+  legend:"Chaque petit carré est un pixel ; le pixel en jaune mesure 10 m × 10 m.",
+  svg:SVG(360,208,"Grille de pixels de 10 m",(()=>{
+    let s='<rect width="360" height="208" rx="10" fill="#0e2733"/>';
+    for(let y=0;y<5;y++)for(let x=0;x<8;x++){const c=(x*7+y*13)%5;s+=`<rect x="${50+x*32}" y="${20+y*32}" width="32" height="32" fill="${['#2d6a4f','#40916c','#74a57f','#a68a64','#3a7ca5'][c]}" stroke="#0e2733" stroke-width="1.5"/>`;}
+    return s+'<rect x="146" y="84" width="32" height="32" fill="#fbbf24" stroke="#fff" stroke-width="2"/><g fill="#e8f4f8" text-anchor="middle"><text x="162" y="198">pixel = 10 m × 10 m</text></g>';})()),
+  ex:"Surface d'un pixel = 10 m × 10 m = 100 m². Plus la résolution spatiale est fine, plus les pixels sont petits."},
+
+ {cat:"Télédétection",diff:2,type:"qcm",q:"Dans cette composition colorée « infrarouge » (PIR en rouge, Rouge en vert, Vert en bleu), que représente le plus probablement la zone rouge vif (A) ?",
+  opts:["Une végétation chlorophyllienne dense","Un plan d'eau profond","Un sol nu sec","Une zone urbaine dense"],a:0,
+  alt:"Scène schématique en fausses couleurs avec champ rouge vif, rivière sombre, ville gris-bleu et sol clair",
+  legend:"Scène schématique (non à l'échelle). A : zone rouge vif ; B : tracé sombre ; C : zone gris-bleu ; D : zone beige.",
+  svg:SVG(360,210,"Composition colorée en fausses couleurs",`
+   <rect width="360" height="210" rx="10" fill="#d8c3a0"/>
+   <rect x="20" y="20" width="150" height="100" fill="#d6204a"/><rect x="190" y="20" width="60" height="70" fill="#b3183c"/>
+   <path d="M0 150 C80 120 140 190 230 150 S330 130 360 160 L360 185 C330 160 260 180 230 178 S80 150 0 178Z" fill="#0b1f3a"/>
+   <g fill="#7f9bb0"><rect x="262" y="26" width="26" height="26"/><rect x="294" y="26" width="26" height="26"/><rect x="262" y="58" width="26" height="26"/><rect x="294" y="58" width="26" height="26"/><rect x="278" y="92" width="26" height="22"/></g>
+   <g fill="#fff" font-weight="700" font-size="16" stroke="#000" stroke-width=".6"><text x="88" y="76">A</text><text x="170" y="170">B</text><text x="296" y="106">C</text><text x="40" y="150">D</text></g>`),
+  ex:"En fausses couleurs infrarouge, la végétation active réfléchit fortement le proche infrarouge (affiché en rouge) : plus elle est dense et en bonne santé, plus le rouge est vif. L'eau absorbe le PIR (sombre), le bâti apparaît gris-bleu et le sol nu beige."},
+
+ {cat:"Télédétection",diff:2,type:"qcm",q:"D'après ce tableau des bandes Sentinel-2, quelles bandes faut-il utiliser pour calculer le NDVI à 10 m de résolution ?",
+  opts:["B8 (PIR) et B4 (Rouge)","B2 (Bleu) et B3 (Vert)","B11 et B12 (SWIR)","B3 (Vert) et B8 (PIR)"],a:0,
+  alt:"Tableau des bandes spectrales Sentinel-2 avec longueur d'onde et résolution",
+  legend:"Extrait des bandes Sentinel-2 (longueurs d'onde centrales approximatives, en nm).",
+  svg:SVG(360,214,"Tableau des bandes Sentinel-2",(()=>{
+    const rows=[['B2','Bleu','≈ 490','10 m'],['B3','Vert','≈ 560','10 m'],['B4','Rouge','≈ 665','10 m'],['B8','Proche IR','≈ 842','10 m'],['B11','SWIR','≈ 1 610','20 m'],['B12','SWIR','≈ 2 190','20 m']];
+    let s='<rect width="360" height="214" rx="10" fill="#0e2733"/><g fill="#22d3a6" font-weight="700"><text x="24" y="28">Bande</text><text x="94" y="28">Nom</text><text x="184" y="28">λ (nm)</text><text x="274" y="28">Résolution</text></g><line x1="14" y1="36" x2="346" y2="36" stroke="#2f5566"/>';
+    rows.forEach((r,i)=>{const y=60+i*26;s+=`<g fill="#e8f4f8"><text x="24" y="${y}">${r[0]}</text><text x="94" y="${y}">${r[1]}</text><text x="184" y="${y}">${r[2]}</text><text x="274" y="${y}">${r[3]}</text></g>`;});
+    return s;})()),
+  ex:"NDVI = (PIR − Rouge) / (PIR + Rouge) soit (B8 − B4) / (B8 + B4), deux bandes à 10 m. La combinaison Vert/PIR correspond plutôt à l'indice d'eau NDWI."},
+
+ {cat:"Géologie",diff:2,type:"qcm",q:"Ce schéma en coupe montre un compartiment qui a glissé le long du plan de faille. De quel type de faille s'agit-il ?",
+  opts:["Une faille normale","Une faille inverse","Une faille décrochante","Un chevauchement"],a:0,
+  alt:"Coupe géologique avec compartiment de droite abaissé le long d'un plan de faille incliné vers la droite",
+  legend:"Coupe schématique : les bandes colorées sont des couches initialement continues. Les flèches indiquent le déplacement relatif des deux compartiments.",
+  svg:SVG(360,200,"Coupe d'une faille",`
+   <defs><clipPath id="cl"><polygon points="20,30 150,30 230,170 20,170"/></clipPath><clipPath id="cr"><polygon points="166,58 356,58 356,198 246,198"/></clipPath></defs>
+   <rect width="360" height="200" rx="10" fill="#0e2733"/>
+   <g clip-path="url(#cl)"><rect x="0" y="30" width="360" height="40" fill="#d9b36c"/><rect x="0" y="70" width="360" height="40" fill="#a8744a"/><rect x="0" y="110" width="360" height="40" fill="#6fa8a0"/><rect x="0" y="150" width="360" height="40" fill="#8a8fb3"/></g>
+   <g clip-path="url(#cr)"><rect x="0" y="58" width="360" height="40" fill="#d9b36c"/><rect x="0" y="98" width="360" height="40" fill="#a8744a"/><rect x="0" y="138" width="360" height="40" fill="#6fa8a0"/><rect x="0" y="178" width="360" height="40" fill="#8a8fb3"/></g>
+   <line x1="150" y1="30" x2="246" y2="198" stroke="#fff" stroke-width="2" stroke-dasharray="6 4"/>
+   <g stroke="#fff" stroke-width="3" fill="#fff"><line x1="70" y1="150" x2="70" y2="105"/><polygon points="70,98 64,110 76,110" stroke="none"/><line x1="300" y1="100" x2="300" y2="145"/><polygon points="300,152 294,140 306,140" stroke="none"/></g>
+   <g fill="#fff" font-weight="700" stroke="#000" stroke-width=".5"><text x="30" y="24">Compartiment A</text><text x="250" y="52">Compartiment B</text></g>`),
+  ex:"Le compartiment situé au-dessus du plan de faille (le toit, ici B) est descendu par rapport au mur : c'est une faille normale, qui traduit un régime d'extension."},
+
+ {cat:"Géologie",diff:2,type:"qcm",q:"Ce pli en voûte (anticlinal) n'est pas renversé. Où se trouvent les couches les plus anciennes ?",
+  opts:["Au cœur du pli","Sur les bords externes du pli","Elles ont toutes le même âge","Au sommet de la charnière uniquement"],a:0,
+  alt:"Anticlinal représenté par quatre bandes de couches emboîtées en voûte",
+  legend:"Coupe schématique d'un anticlinal ; la ligne en pointillés est l'axe du pli.",
+  svg:SVG(360,196,"Coupe d'un anticlinal",`
+   <rect width="360" height="196" rx="10" fill="#0e2733"/>
+   <path d="M20 170 Q180 -110 340 170Z" fill="#d9b36c"/><path d="M50 170 Q180 -60 310 170Z" fill="#a8744a"/>
+   <path d="M85 170 Q180 -10 275 170Z" fill="#6fa8a0"/><path d="M120 170 Q180 40 240 170Z" fill="#8a8fb3"/>
+   <line x1="180" y1="10" x2="180" y2="170" stroke="#fff" stroke-dasharray="5 4" stroke-width="1.5"/>
+   <g fill="#fff" font-weight="700" stroke="#000" stroke-width=".4"><text x="188" y="24">axe</text></g>`),
+  ex:"Selon le principe de superposition, une couche est plus ancienne que celles qui la recouvrent. Dans un anticlinal non renversé, les couches les plus anciennes occupent donc le cœur du pli."},
+
+ // ---------- DÉFIS PRATIQUES ----------
+ {cat:"Défis pratiques",diff:1,type:"num",q:"Sur une carte au 1/25 000, deux villages sont distants de 8 cm. Quelle est la distance réelle, en km ?",a:2,tol:0,
+  ex:"8 cm × 25 000 = 200 000 cm = 2 000 m = 2 km."},
+ {cat:"Défis pratiques",diff:2,type:"num",q:"Une distance réelle de 3 km est représentée par 6 cm sur une carte. Quel est le dénominateur de l'échelle (1/?) ? Donne uniquement ce nombre.",a:50000,tol:0,
+  ex:"3 km = 300 000 cm ; 300 000 ÷ 6 = 50 000. L'échelle est donc 1/50 000."},
+ {cat:"Défis pratiques",diff:1,type:"num",q:"Convertis 14° 30′ 00″ N en degrés décimaux.",a:14.5,tol:0.001,
+  ex:"Décimal = degrés + minutes/60 + secondes/3600 = 14 + 30/60 = 14,5°."},
+ {cat:"Défis pratiques",diff:2,type:"num",q:"Convertis 12° 15′ 36″ en degrés décimaux (arrondi au centième).",a:12.26,tol:0.005,
+  ex:"12 + 15/60 + 36/3600 = 12 + 0,25 + 0,01 = 12,26°."},
+ {cat:"Défis pratiques",diff:1,type:"num",q:"Une image a une résolution spatiale de 10 m et couvre un carré de 5 km de côté. Combien de pixels comporte une ligne de l'image ?",a:500,tol:0,
+  ex:"5 000 m ÷ 10 m = 500 pixels par ligne (soit 250 000 pixels au total)."},
+ {cat:"Défis pratiques",diff:2,type:"num",q:"Un pixel Landsat mesure 30 m × 30 m. Quelle est sa surface en hectares ?",a:0.09,tol:0.001,
+  ex:"30 × 30 = 900 m² ; 1 ha = 10 000 m², donc 900 ÷ 10 000 = 0,09 ha."},
+ {cat:"Défis pratiques",diff:1,type:"num",q:"Un champ rectangulaire mesure 400 m × 250 m. Quelle est sa superficie en hectares ?",a:10,tol:0,
+  ex:"400 × 250 = 100 000 m² ; 100 000 ÷ 10 000 = 10 ha."},
+ {cat:"Défis pratiques",diff:1,type:"num",q:"Un chemin gagne 50 m d'altitude sur 500 m de distance horizontale. Quelle est sa pente, en % ?",a:10,tol:0,
+  ex:"Pente (%) = dénivelé ÷ distance horizontale × 100 = 50 ÷ 500 × 100 = 10 %."},
+ {cat:"Défis pratiques",diff:3,type:"num",q:"Une pente de 100 % correspond à un angle de combien de degrés ?",a:45,tol:0,
+  ex:"100 % signifie un dénivelé égal à la distance horizontale : tan(α) = 1, donc α = 45°."},
+ {cat:"Défis pratiques",diff:3,type:"num",q:"Calcule le NDWI = (Vert − PIR) / (Vert + PIR) pour Vert = 0,3 et PIR = 0,1.",a:0.5,tol:0.01,
+  ex:"(0,3 − 0,1) / (0,3 + 0,1) = 0,2 / 0,4 = 0,5. Un NDWI positif et élevé indique généralement de l'eau libre."},
+ {cat:"Défis pratiques",diff:2,type:"num",q:"Combien de fuseaux de 6° de large compte le système UTM ?",a:60,tol:0,
+  ex:"360° ÷ 6° = 60 fuseaux, numérotés de 1 à 60 à partir de 180° O."},
+ {cat:"Défis pratiques",diff:3,type:"num",q:"Dakar se trouve à environ 17,4° de longitude ouest. Dans quel fuseau UTM (numéro) est-elle située ?",a:28,tol:0,
+  ex:"Numéro = partie entière de (longitude + 180) ÷ 6 + 1 = (162,6 ÷ 6) → 27 + 1 = 28. Le fuseau 28 couvre de 18° O à 12° O."},
+ {cat:"Défis pratiques",diff:2,type:"qcm",q:"Quelle fonction PostGIS teste si deux géométries se touchent ou se recoupent ?",
+  opts:["ST_Intersects","ST_Buffer","ST_Area","ST_Transform"],a:0,
+  ex:"ST_Intersects(a, b) renvoie vrai si les deux géométries ont au moins un point en commun."},
+ {cat:"Défis pratiques",diff:2,type:"qcm",q:"Quelle fonction PostGIS reprojette une géométrie dans un autre système de coordonnées ?",
+  opts:["ST_Transform","ST_Union","ST_Length","ST_Centroid"],a:0,
+  ex:"ST_Transform(geom, srid) convertit la géométrie vers le CRS cible (par exemple 4326 vers 32628)."},
+ {cat:"Défis pratiques",diff:2,type:"qcm",q:"On cherche les zones situées à moins de 200 m d'une rivière ET sur une pente inférieure à 5 %. Quelle démarche est adaptée ?",
+  opts:["Buffer de 200 m autour des rivières, puis intersection avec la couche des pentes < 5 %","Union de la couche des rivières et de celle des pentes","Jointure attributaire sur le nom des rivières","Simple reprojection du MNT en WGS 84"],a:0,
+  ex:"Le buffer matérialise la proximité ; l'intersection ne conserve que les zones satisfaisant les deux critères."},
+
+];
+
+/* =========================================================
+   OUTILS
+   ========================================================= */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const rand=(a,b)=>a+Math.random()*(b-a);
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+function lev(a,b){
+  const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+  let prev=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){
+    const cur=[i];
+    for(let j=1;j<=n;j++){
+      cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    }
+    prev=cur;
+  }
+  return prev[n];
+}
+// Identifiant stable d'une question (sert à la révision et aux salles)
+const qid=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return 'q'+(h>>>0).toString(36);};
+QUESTIONS.forEach(q=>{q.id=qid(q.q);});
+const QBY=Object.fromEntries(QUESTIONS.map(q=>[q.id,q]));
+const ALL_CATS=[...new Set(QUESTIONS.map(q=>q.cat))];
+const isVisual=q=>!!(q.svg||q.img);
+const mmss=sec=>{sec=Math.max(0,Math.round(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');};
+function toast(msg){
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;$('#toasts').appendChild(t);
+  setTimeout(()=>t.remove(),4500);
+}
+function mediaHTML(q){
+  if(!isVisual(q)) return '';
+  const body=q.svg?q.svg:`<img src="${esc(q.img)}" alt="${esc(q.alt||'')}" loading="lazy">`;
+  return `<figure class="media">${body}${q.legend?`<figcaption>${esc(q.legend)}</figcaption>`:''}</figure>`;
+}
+function expectedText(q){
+  if(q.type==='qcm') return q.opts[q.a];
+  if(q.type==='vf') return q.a?'Vrai':'Faux';
+  if(q.type==='num') return String(q.a);
+  return q.ref;
+}
+function poolFor(cat,diff,excl=[]){
+  return QUESTIONS.filter(q=>!excl.includes(q.cat)
+    &&(cat==='all'||(cat==='mix5'?NEWCATS.includes(q.cat):cat==='visual'?isVisual(q):q.cat===cat))
+    &&(!diff||q.diff===diff));
+}
+function showOnly(id){
+  ['home','game','exam','room','end'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));
+  window.scrollTo(0,0);
+}
+
+/* =========================================================
+   MOTEUR IA DE CORRECTION (local) + IA distante optionnelle
+   ========================================================= */
+function stemMatch(text,tokens,stem){
+  const s=norm(stem); if(!s) return false;
+  if(text.includes(s)) return true;
+  if(s.length>=6 && !s.includes(' ')){
+    return tokens.some(t=>Math.abs(t.length-s.length)<=2 && lev(t,s)<=1);
+  }
+  return false;
+}
+function gradeLocal(q,raw){
+  const txt=norm(raw), tokens=txt.split(' ').filter(Boolean);
+  if(txt.length<3) return {score:0,feedback:"Aucune réponse exploitable n'a été détectée."};
+  const hit=[],miss=[];
+  q.groups.forEach(g=>{ (g.k.some(s=>stemMatch(txt,tokens,s))?hit:miss).push(g.l); });
+  const ratio=hit.length/q.groups.length;
+  let score=0,fb="";
+  if(ratio>=0.67){score=1;fb="Très bien ! Tu as couvert les idées clés : "+hit.join(", ")+".";}
+  else if(ratio>=0.3){score=0.5;fb="Réponse incomplète. Bien vu : "+(hit.join(", ")||"–")+". Il manquait : "+miss.join(", ")+".";}
+  else {score=0;fb="Réponse insuffisante. Les notions attendues : "+q.groups.map(g=>g.l).join(", ")+".";}
+  return {score,feedback:fb};
+}
+async function gradeRemote(q,raw){
+  const url=store.get('geoquiz_endpoint','');
+  if(!url) return null;
+  const ctrl=new AbortController(); const t=setTimeout(()=>ctrl.abort(),8000);
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:q.q,reponse_attendue:q.ref,reponse_joueur:raw}),signal:ctrl.signal});
+    clearTimeout(t);
+    if(!r.ok) return null;
+    const j=await r.json();
+    let s=Number(j.score); if(isNaN(s)) return null;
+    s=Math.max(0,Math.min(1,s));
+    return {score:s>=0.75?1:(s>=0.35?0.5:0),feedback:j.feedback||"",remote:true};
+  }catch(e){clearTimeout(t);return null;}
+}
+async function gradeAnswer(q,val){
+  if(q.type==='qcm'||q.type==='vf'){
+    const ok=(val===q.a);
+    return {score:ok?1:0,feedback:ok?"Bonne réponse !":"Mauvaise réponse."};
+  }
+  if(q.type==='num'){
+    const m=String(val).replace(/\s/g,'').match(/-?\d+(?:[.,]\d+)?/);
+    if(!m) return {score:0,feedback:"Aucune valeur numérique détectée."};
+    const n=parseFloat(m[0].replace(',','.'));
+    const ok=Math.abs(n-q.a)<=(q.tol||0)+1e-9;
+    return {score:ok?1:0,feedback:ok?"Valeur correcte !":`Tu as répondu ${n}.`};
+  }
+  const remote=await gradeRemote(q,val);
+  return remote||gradeLocal(q,val);
+}
+
+/* =========================================================
+   PROFIL : XP, NIVEAUX, BADGES, STATISTIQUES, RÉVISION
+   Règles (affichées dans le profil) :
+   - 1 point de jeu = 1 XP ; +20 XP à la fin d'une partie (≥ 5 questions)
+   - Examen : 10 XP × difficulté par bonne réponse, +20 XP de fin
+   - Niveau N atteint à 100 × (N−1) × N / 2 XP
+   ========================================================= */
+const defC=()=>({games:0,exams:0,mastered:0,rooms:0,podium:0,bestStreak:0,perfect:0,examBest:0});
+let P=Object.assign({xp:0,stats:{},hist:[],badges:{}},store.get('geoquiz_profile',{}));
+P.c=Object.assign(defC(),P.c||{});
+let REV=store.get('geoquiz_rev',{});
+const saveP=()=>store.set('geoquiz_profile',P);
+const lvlOf=xp=>Math.floor((1+Math.sqrt(1+8*xp/100))/2);
+const lvlStart=L=>100*(L-1)*L/2;
+const TITLES=[[1,'Apprenti géomaticien'],[3,'Stagiaire de terrain'],[5,'Technicien SIG'],[8,'Ingénieur géomaticien'],[12,'Expert géosciences'],[18,'Maître cartographe']];
+const titleOf=L=>TITLES.filter(t=>L>=t[0]).pop()[1];
+function renderChip(){
+  const L=lvlOf(P.xp);
+  $('#profBtn').textContent=`🏅 Niveau ${L} · ${titleOf(L)} · ${P.xp} XP`;
+}
+function addXP(n){
+  if(n<=0) return;
+  const before=lvlOf(P.xp);P.xp+=n;const after=lvlOf(P.xp);
+  if(after>before) toast(`🎉 Niveau ${after} atteint : ${titleOf(after)}`);
+  saveP();renderChip();
+}
+const BADGES=[
+  {id:'first',ic:'🎮',n:'Première partie',d:'Terminer une partie (solo, IA, duo, examen ou salle)',t:()=>P.c.games+P.c.exams+P.c.rooms>=1},
+  {id:'perfect',ic:'💯',n:'Sans faute',d:'100 % de bonnes réponses sur une partie d\'au moins 10 questions',t:()=>P.c.perfect>=1},
+  {id:'streak5',ic:'🔥',n:'En feu',d:'Enchaîner 5 bonnes réponses d\'affilée',t:()=>P.c.bestStreak>=5},
+  {id:'explorer',ic:'🧭',n:'Explorateur',d:'Répondre à au moins 5 questions dans chacune de 5 disciplines',t:()=>Object.values(P.stats).filter(s=>s.a>=5).length>=5},
+  {id:'spec',ic:'🎯',n:'Spécialiste',d:'Obtenir 20 bonnes réponses dans une même discipline',t:()=>Object.values(P.stats).some(s=>s.c>=20)},
+  {id:'exam',ic:'📝',n:'Candidat',d:'Terminer un examen',t:()=>P.c.exams>=1},
+  {id:'mention',ic:'🎓',n:'Mention',d:'Obtenir au moins 70 % à un examen d\'au moins 10 questions',t:()=>P.c.examBest>=70},
+  {id:'rev',ic:'🔁',n:'Réviseur',d:'Maîtriser 5 questions en révision (2 bonnes réponses d\'affilée)',t:()=>P.c.mastered>=5},
+  {id:'room',ic:'🚪',n:'Esprit d\'équipe',d:'Terminer une partie en salle',t:()=>P.c.rooms>=1},
+  {id:'podium',ic:'🥇',n:'Sur le podium',d:'Finir dans les 3 premiers d\'une salle d\'au moins 3 joueurs',t:()=>P.c.podium>=1},
+  {id:'lvl5',ic:'⭐',n:'Niveau 5',d:'Atteindre le niveau 5',t:()=>lvlOf(P.xp)>=5}
+];
+function checkBadges(){
+  BADGES.forEach(b=>{if(!P.badges[b.id]&&b.t()){P.badges[b.id]=Date.now();toast(`${b.ic} Badge débloqué : ${b.n}`);}});
+  saveP();
+}
+// Enregistre une réponse : statistiques par discipline + liste de révision
+function recordAnswer(q,score){
+  const s=P.stats[q.cat]||(P.stats[q.cat]={a:0,c:0,s:0});
+  s.a++;s.s+=score;if(score>=1)s.c++;
+  const r=REV[q.id];
+  if(score<1){REV[q.id]={w:(r?r.w:0)+1,ok:0,ts:Date.now()};}
+  else if(r){r.ok++;if(r.ok>=2){delete REV[q.id];P.c.mastered++;}}
+  store.set('geoquiz_rev',REV);saveP();
+}
+function pushHist(e){P.hist.push(Object.assign({ts:Date.now()},e));P.hist=P.hist.slice(-60);saveP();}
+
+function renderProfile(){
+  const L=lvlOf(P.xp),a=lvlStart(L),b=lvlStart(L+1),pc=Math.min(100,Math.round((P.xp-a)/(b-a)*100));
+  const stats=ALL_CATS.filter(c=>P.stats[c]).map(c=>{const s=P.stats[c];return {c,a:s.a,pct:Math.round(s.s/s.a*100)};});
+  const hist=P.hist.slice(-14);
+  $('#pcard').innerHTML=`
+    <h2>🏅 Mon profil</h2>
+    <h3>Niveau ${L} — ${esc(titleOf(L))}</h3>
+    <div class="xpbar" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc}%"></i></div>
+    <p class="note">${P.xp} XP — encore ${b-P.xp} XP pour le niveau ${L+1}.</p>
+    <p class="note"><b>Comment gagner de l'XP ?</b> 1 point de jeu = 1 XP ; +20 XP à la fin d'une partie d'au moins 5 questions ; en examen, 10 XP × difficulté par bonne réponse (+20 XP de fin). Le niveau N s'atteint à 100 × (N−1) × N ÷ 2 XP.</p>
+    <div class="sec"><h3>Badges (${Object.keys(P.badges).length}/${BADGES.length})</h3><div class="badges">${BADGES.map(b=>`<div class="badge ${P.badges[b.id]?'on':''}"><span class="ic">${b.ic}</span><div><b>${esc(b.n)}</b><small>${esc(b.d)}</small></div></div>`).join('')}</div></div>
+    <div class="sec"><h3>Performance par discipline</h3>${stats.length?stats.map(s=>`<div class="sbar"><span>${esc(s.c)}</span><div class="t"><i style="width:${s.pct}%"></i></div><span>${s.pct} % <small>(${s.a})</small></span></div>`).join(''):'<p class="note">Pas encore de statistiques : joue une partie !</p>'}</div>
+    <div class="sec"><h3>Évolution (dernières parties)</h3>${hist.length?`<div class="hbars" aria-hidden="true">${hist.map(h=>`<i style="height:${Math.max(4,h.pct)}%" title="${esc(h.mode)} – ${h.pct} %"></i>`).join('')}</div><p class="note">Taux de réussite des ${hist.length} dernières sessions (de la plus ancienne à la plus récente). Dernière : ${esc(hist[hist.length-1].mode)}, ${hist[hist.length-1].good}/${hist[hist.length-1].n} (${hist[hist.length-1].pct} %).</p>`:'<p class="note">Aucune session enregistrée.</p>'}</div>
+    <div class="btns"><button class="btn" id="pclose" type="button">Fermer</button><button class="btn ghost small" id="preset" type="button">Réinitialiser ma progression</button></div>`;
+  $('#pclose').onclick=()=>$('#pmodal').classList.add('hidden');
+  $('#preset').onclick=()=>{if(confirm('Effacer XP, badges, statistiques et liste de révision de cet appareil ?')){P={xp:0,stats:{},hist:[],badges:{},c:defC()};REV={};saveP();store.set('geoquiz_rev',REV);renderChip();renderProfile();renderRevision();}};
+  $('#pmodal').classList.remove('hidden');
+}
+
+/* =========================================================
+   CLASSEMENTS (général, par discipline, par période, par mode)
+   ========================================================= */
+const DIFF_LABEL={1:"Facile",2:"Moyen",3:"Difficile"};
+function addLB(entries){
+  const lb=store.get('geoquiz_lb',[]);
+  entries.forEach(e=>lb.push(e));
+  lb.sort((x,y)=>y.score-x.score);
+  store.set('geoquiz_lb',lb.slice(0,300));
+}
+function renderBoard(){
+  const lb=store.get('geoquiz_lb',[]);
+  const cat=$('#lbCat').value,per=$('#lbPer').value,mode=$('#lbMode').value;
+  const since=per==='week'?Date.now()-7*864e5:per==='month'?Date.now()-30*864e5:0;
+  const rows=lb.filter(e=>(cat==='all'||e.cat===cat)&&(mode==='all'||e.mode===mode)&&(!since||(e.ts&&e.ts>=since))).slice(0,10);
+  $('#lb').innerHTML=rows.length?rows.map(e=>{
+    const cond=[e.mode,e.cat?(e.cat==='all'?'Toutes disciplines':e.cat):null,e.n?e.n+' q.':null,e.diff?DIFF_LABEL[e.diff]:(e.n?'Toutes difficultés':null),e.total?Math.round(e.good/e.total*100)+' % réussite':null,e.date].filter(Boolean).join(' · ');
+    return `<li><b>${esc(e.name)}</b> — ${e.score} pts <small>${esc(cond)}</small></li>`;}).join('')
+    :'<li>Aucun score pour ces filtres. À toi de jouer !</li>';
+}
+
+/* =========================================================
+   ÉTAT DU JEU (solo / IA / duo / révision)
+   ========================================================= */
+let G=null, timerId=null, gTimerId=null, modeSel='solo';
+const NEWCATS=['Géologie','Mines','Environnement','Hydraulique-Assainissement','Python'];
+const MAX_Q=50;
+const LIMITS={qcm:20,vf:15,num:30,free:60};
+const TYPE_LABEL={qcm:"QCM",vf:"Vrai / Faux",num:"Réponse numérique",free:"Réponse libre (IA)"};
+
+function fillCats(sel,{exclude=[],keepFirst=true}={}){
+  ALL_CATS.filter(c=>!exclude.includes(c)).forEach(c=>{
+    const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);
+  });
+}
+const MODE_FORM={solo:'f-play',bot:'f-play',duo:'f-play',room:'f-room',exam:'f-exam',rev:'f-rev'};
+function setMode(m){
+  modeSel=m;
+  $$('#modes .mode').forEach(x=>x.classList.toggle('active',x.dataset.mode===m));
+  ['f-play','f-exam','f-rev','f-room'].forEach(f=>$('#'+f).classList.toggle('hidden',f!==MODE_FORM[m]));
+  $('#p2box').classList.toggle('hidden',m!=='duo');
+  $('#botbox').classList.toggle('hidden',m!=='bot');
+  if(m==='rev') renderRevision();
+  if(m==='room'){updateConnNote();openPubWatch();} else closePubWatch();
+}
+
+function init(){
+  fillCats($('#cat'));fillCats($('#xcat'));fillCats($('#rcat'),{exclude:['Python']});
+  ALL_CATS.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('#lbCat').appendChild(o);});
+  const nm=store.get('geoquiz_name','');
+  $('#p1').value=nm;$('#rname').value=nm;$('#rjname').value=nm;
+  $('#endpoint').value=store.get('geoquiz_endpoint','');
+  const cc=connCfg();$('#connmode').value=cc.mode;$('#supaurl').value=cc.url||'';$('#supakey').value=cc.key||'';
+  $('#supabox').classList.toggle('hidden',cc.mode!=='supabase');
+  $$('#modes .mode').forEach(m=>m.onclick=()=>setMode(m.dataset.mode));
+  $('#start').onclick=startGame;
+  $('#xstart').onclick=startExam;
+  $('#openSet').onclick=()=>$('#modal').classList.remove('hidden');
+  $('#closeSet').onclick=()=>$('#modal').classList.add('hidden');
+  $('#connmode').onchange=()=>$('#supabox').classList.toggle('hidden',$('#connmode').value!=='supabase');
+  $('#saveSet').onclick=()=>{
+    store.set('geoquiz_endpoint',$('#endpoint').value.trim());
+    store.set('geoquiz_conn',{mode:$('#connmode').value,url:$('#supaurl').value.trim(),key:$('#supakey').value.trim()});
+    $('#modal').classList.add('hidden');updateConnNote();if(modeSel==='room'){closePubWatch();openPubWatch();}
+  };
+  $('#profBtn').onclick=renderProfile;
+  $('#pmodal').addEventListener('click',e=>{if(e.target.id==='pmodal')$('#pmodal').classList.add('hidden');});
+  ['#lbCat','#lbPer','#lbMode'].forEach(s=>$(s).onchange=renderBoard);
+  initRoomUI();
+  renderChip();renderBoard();
+}
+
+/* ---------- Construction de l'interface de réponse (partagée jeu / salle) ---------- */
+function buildAnswerUI(box,q,opts,cb){
+  if(q.type==='qcm'){
+    box.innerHTML='<div class="opts">'+opts.map((o,i)=>`<button type="button" class="opt" data-i="${i}">${esc(o.t)}</button>`).join('')+'</div>';
+    $$('.opt',box).forEach(b=>b.onclick=()=>cb(opts[+b.dataset.i].ok?q.a:-1,b,+b.dataset.i));
+  }else if(q.type==='vf'){
+    box.innerHTML='<div class="opts vf"><button type="button" class="opt" data-v="1">✅ Vrai</button><button type="button" class="opt" data-v="0">❌ Faux</button></div>';
+    $$('.opt',box).forEach(b=>b.onclick=()=>cb(b.dataset.v==='1',b,b.dataset.v==='1'?1:0));
+  }else if(q.type==='num'){
+    box.innerHTML='<input type="text" id="inp" inputmode="decimal" placeholder="Ta réponse numérique…" autocomplete="off" aria-label="Réponse numérique"><button class="btn block" id="ok" type="button">Valider</button>';
+    $('#ok',box).onclick=()=>cb($('#inp',box).value);
+    $('#inp',box).addEventListener('keydown',e=>{if(e.key==='Enter')cb($('#inp',box).value);});
+    $('#inp',box).focus();
+  }else{
+    box.innerHTML='<textarea id="inp" placeholder="Explique avec tes propres mots…" aria-label="Réponse libre"></textarea><button class="btn block" id="ok" type="button">Envoyer à l\'IA pour correction</button>';
+    $('#ok',box).onclick=()=>cb($('#inp',box).value);
+    $('#inp',box).focus();
+  }
+}
+
+function startGame(){
+  const name1=($('#p1').value.trim()||'Joueur 1');
+  store.set('geoquiz_name',$('#p1').value.trim());
+  const cat=$('#cat').value, diff=+$('#diff').value;
+  let n=Math.min(+$('#nq').value,MAX_Q);
+  const pool=poolFor(cat,diff);
+  if(pool.length<2){alert("Pas assez de questions avec ces filtres. Élargis ton choix !");return;}
+  n=Math.min(n,pool.length);
+  if(modeSel==='duo' && n%2) n--;
+  beginGame({mode:modeSel,list:shuffle(pool).slice(0,n),name1,cat,diff,gmin:+$('#gt').value});
+}
+function beginGame(o){
+  const players=[{name:o.name1||($('#p1').value.trim()||'Joueur 1'),score:0,streak:0,good:0,bot:false}];
+  if(o.mode==='bot') players.push({name:'🤖 GéoBot',score:0,streak:0,good:0,bot:true,level:+$('#botlvl').value});
+  if(o.mode==='duo') players.push({name:($('#p2').value.trim()||'Joueur 2'),score:0,streak:0,good:0,bot:false});
+  clearInterval(timerId);clearInterval(gTimerId);
+  G={mode:o.mode,list:o.list,idx:-1,players,cur:0,answered:false,done:0,over:false,timeUp:false,rev:!!o.rev,
+     cat:o.cat||'all',diff:o.diff||0,xpGain:0,p1n:0,bestStreak:0,
+     gEnd:o.gmin?Date.now()+o.gmin*60000:null};
+  $('#gtime').textContent='';
+  if(G.gEnd){gTick();gTimerId=setInterval(gTick,250);}
+  showOnly('game');
+  nextQuestion();
+}
+
+function gTick(){
+  if(!G||!G.gEnd||G.over) return;
+  const left=Math.max(0,Math.ceil((G.gEnd-Date.now())/1000));
+  const el=$('#gtime'); el.textContent='⌛ '+mmss(left); el.style.color=left<=60?'var(--bad)':'';
+  if(left<=0){G.timeUp=true;endGame();}
+}
+
+function renderScorebar(){
+  $('#scorebar').innerHTML=G.players.map((p,i)=>`
+    <div class="pl ${(G.mode==='duo'&&i===G.cur)?'turn':''}">
+      <div><span class="nm">${esc(p.name)}</span><small>🔥 série : ${p.streak}</small></div>
+      <div class="sc">${p.score}</div>
+    </div>`).join('');
+}
+
+function nextQuestion(){
+  if(G.over) return;
+  G.idx++;
+  if(G.idx>=G.list.length) return endGame();
+  G.cur=(G.mode==='duo')?G.idx%2:0;
+  G.answered=false;
+  const q=G.list[G.idx];
+  G.q=q;
+  if(q.type==='qcm') G.opts=shuffle(q.opts.map((t,i)=>({t,ok:i===q.a})));
+  if(G.mode==='bot'){
+    const b=G.players[1];
+    const p=Math.max(0.1,b.level-(q.diff-1)*0.12);
+    const r=Math.random();
+    G.bot={score:r<p?1:(q.type==='free'&&r<p+0.15?0.5:0),time:rand(4,q.type==='free'?35:16)};
+  }
+  renderScorebar();
+  $('#qcount').textContent=`${G.rev?'Révision — ':''}Question ${G.idx+1} / ${G.list.length}`+(G.mode==='duo'?` — Tour de ${G.players[G.cur].name}`:'');
+  $('#tcat').textContent=q.cat;
+  $('#tdiff').textContent=DIFF_LABEL[q.diff];$('#tdiff').className='tag d'+q.diff;
+  $('#ttype').textContent=TYPE_LABEL[q.type];
+  const tv=$('#tvis');tv.classList.toggle('hidden',!(isVisual(q)||q.cat==='Défis pratiques'));
+  tv.textContent=isVisual(q)?'🖼️ Quiz visuel':'🛠️ Défi pratique';
+  $('#qtext').textContent=q.q;
+  $('#qmedia').innerHTML=mediaHTML(q);
+  $('#feedback').innerHTML='';$('#thinking').classList.add('hidden');
+  buildAnswerUI($('#answer'),q,G.opts,(v,b)=>submit(v,b));
+  const lim=G.gEnd?Math.max(1,Math.min(LIMITS[q.type],(G.gEnd-Date.now())/1000)):LIMITS[q.type];
+  startTimer(lim);
+}
+
+function startTimer(sec){
+  clearInterval(timerId);
+  G.limit=sec;G.t0=Date.now();
+  const bar=$('#timer');bar.classList.remove('low');
+  const tick=()=>{
+    const left=Math.max(0,sec-(Date.now()-G.t0)/1000);
+    bar.firstElementChild.style.width=(left/sec*100)+'%';
+    bar.classList.toggle('low',left/sec<.25);
+    $('#tleft').textContent='⏱ '+Math.ceil(left)+' s';
+    if(left<=0){clearInterval(timerId);if(!G.answered)submit(G.q.type==='vf'?null:(G.q.type==='qcm'?-1:''),null,true);}
+  };
+  tick();timerId=setInterval(tick,100);
+}
+
+function points(q,score,secLeft,streak){
+  if(score<=0) return 0;
+  const base=10*q.diff;
+  if(score<1) return Math.round(base*score);
+  const bonus=Math.round(secLeft/(G.limit)*5);
+  const sb=Math.min(streak,5)>=3?(Math.min(streak,5)-2)*2:0;
+  return base+bonus+sb;
+}
+
+async function submit(val,btn,timeout){
+  if(G.answered||G.over) return;
+  G.answered=true;
+  clearInterval(timerId);
+  const q=G.q, elapsed=(Date.now()-G.t0)/1000, left=Math.max(0,G.limit-elapsed);
+  $$('#answer button,#answer textarea,#answer input').forEach(e=>e.disabled=true);
+  if(q.type==='free') $('#thinking').classList.remove('hidden');
+
+  let res;
+  if(timeout&&(q.type==='free'||q.type==='num')&&!String(val).trim()) res={score:0,feedback:"Temps écoulé !"};
+  else if(timeout&&(q.type==='qcm'||q.type==='vf')) res={score:0,feedback:"Temps écoulé !"};
+  else res=await gradeAnswer(q,val);
+  if(q.type==='free') await new Promise(r=>setTimeout(r,500));
+  $('#thinking').classList.add('hidden');
+  if(G.over) return;
+
+  if(q.type==='qcm'){
+    $$('#answer .opt').forEach((b,i)=>{ if(G.opts[i].ok) b.classList.add('ok'); else if(b===btn) b.classList.add('ko'); });
+  }else if(q.type==='vf'){
+    $$('#answer .opt').forEach(b=>{const v=b.dataset.v==='1'; if(v===q.a) b.classList.add('ok'); else if(b===btn) b.classList.add('ko');});
+  }
+
+  G.done++;
+  const me=G.players[G.cur];
+  me.streak=res.score>=1?me.streak+1:0;
+  if(res.score>=1) me.good++;
+  const gain=points(q,res.score,left,me.streak);
+  me.score+=gain;
+  if(G.cur===0){ // seul le joueur principal alimente le profil
+    G.p1n++;G.xpGain+=gain;G.bestStreak=Math.max(G.bestStreak,me.streak);
+    recordAnswer(q,res.score);
+  }
+
+  let botLine='';
+  if(G.mode==='bot'){
+    const b=G.players[1], bs=G.bot.score;
+    b.streak=bs>=1?b.streak+1:0; if(bs>=1) b.good++;
+    const bl=Math.max(0,G.limit-G.bot.time);
+    const bg=points(q,bs,bl,b.streak);
+    b.score+=bg;
+    botLine=`<p>🤖 <b>GéoBot</b> ${bs>=1?'a trouvé la bonne réponse':(bs>0?'a donné une réponse partielle':'s\'est trompé')} en ${G.bot.time.toFixed(1)} s : <span class="pts">+${bg} pts</span></p>`;
+  }
+
+  renderScorebar();
+  const cls=res.score>=1?'good':(res.score>0?'part':'bad');
+  const title=res.score>=1?'✅ Correct !':(res.score>0?'🟡 Partiellement correct':'❌ Raté');
+  const expected=q.type==='free'?`<p><b>Réponse modèle :</b> ${esc(q.ref)}</p>`:`<p><b>Réponse :</b> ${esc(expectedText(q))}</p>`;
+  const last=G.idx>=G.list.length-1;
+  const nxtName=(G.mode==='duo'&&!last)?G.players[(G.idx+1)%2].name:null;
+  $('#feedback').innerHTML=`
+    <div class="fb ${cls}">
+      <h3>${title} <span class="pts">${gain?'+'+gain+' pts':''}</span></h3>
+      ${q.type==='free'?`<div class="ai">${res.remote?'🌐 IA distante':'🧠 IA GéoQuiz'} — score de correction : ${Math.round(res.score*100)} %</div>`:''}
+      ${res.feedback?`<p>${esc(res.feedback)}</p>`:''}
+      ${expected}
+      <p>💡 ${esc(q.ex)}</p>
+      ${botLine}
+      <button class="btn block" id="next" type="button">${last?'🏁 Voir les résultats':(nxtName?'Suivant → au tour de '+esc(nxtName):'Question suivante →')}</button>
+    </div>`;
+  $('#next').onclick=nextQuestion;
+  $('#next').focus();
+}
+
+function endGame(){
+  if(!G||G.over) return;
+  G.over=true;
+  clearInterval(timerId);clearInterval(gTimerId);
+  showOnly('end');
+  const E=$('#end');
+  const ps=G.players;
+  const total=G.timeUp?Math.max(G.done,1):G.list.length;
+  const per=(G.mode==='duo')?Math.ceil(total/2):total;
+  const upNote=G.timeUp?`<p>⏱ <b>Temps écoulé !</b> ${G.done} question(s) traitée(s) sur ${G.list.length}.</p>`:'';
+
+  // Progression
+  let xp=G.xpGain+(G.done>=5?20:0);
+  if(G.done>0){
+    P.c.games++;P.c.bestStreak=Math.max(P.c.bestStreak,G.bestStreak);
+    if(G.p1n>=10&&ps[0].good===G.p1n) P.c.perfect++;
+    pushHist({mode:G.rev?'Révision':({solo:'Solo',bot:'vs Machine',duo:'À deux'}[G.mode]),cat:G.cat,n:G.p1n,good:ps[0].good,pct:G.p1n?Math.round(ps[0].good/G.p1n*100):0});
+    addXP(xp);checkBadges();
+  }
+  const lvl=lvlOf(P.xp);
+
+  let head;
+  if(ps.length===1){
+    const pct=Math.round(ps[0].good/total*100);
+    head=`<div class="trophy">${pct>=80?'🏆':pct>=50?'🥈':'📚'}</div><h2>${esc(ps[0].name)}, partie terminée !</h2><div class="big">${ps[0].score} pts</div><p>${ps[0].good} bonne(s) réponse(s) sur ${total} (${pct} %)</p>${upNote}`;
+  }else{
+    const [a,b]=ps;
+    const w=a.score===b.score?null:(a.score>b.score?a:b);
+    head=`<div class="trophy">${w?'🏆':'🤝'}</div><h2>${w?esc(w.name)+' gagne !':'Égalité parfaite !'}</h2>${upNote}`;
+  }
+  const table=ps.length>1?`<table><tr><th>Joueur</th><th>Score</th><th>Bonnes réponses</th></tr>${ps.map(p=>`<tr><td>${esc(p.name)}</td><td><b>${p.score}</b></td><td>${p.good} / ${per}</td></tr>`).join('')}</table>`:'';
+  const nbRev=Object.keys(REV).length;
+  E.innerHTML=`${head}${table}
+    ${G.done>0?`<div class="xpline">✨ +${xp} XP · Niveau ${lvl} (${esc(titleOf(lvl))})</div>`:''}
+    <button class="btn block" id="again" type="button">🔁 Rejouer</button>
+    ${nbRev?`<button class="btn ghost block" id="torev" type="button">📚 Réviser mes erreurs (${nbRev})</button>`:''}
+    <button class="btn ghost block" id="home2" type="button">🏠 Retour à l'accueil</button>`;
+  // Classement (hors révision, dont les conditions diffèrent)
+  if(!G.rev&&G.done>0){
+    const label={solo:'Solo',bot:'vs Machine',duo:'À deux'}[G.mode];
+    const date=new Date().toLocaleDateString('fr-FR');
+    addLB(ps.filter(p=>!p.bot).map(p=>({name:p.name,score:p.score,mode:label,date,ts:Date.now(),cat:G.cat,diff:G.diff,n:total,good:p.good,total:per})));
+  }
+  $('#again').onclick=()=>{ if(G.rev)startRevision(); else startGame(); };
+  if($('#torev')) $('#torev').onclick=()=>goHome('rev');
+  $('#home2').onclick=()=>goHome();
+}
+function goHome(mode){
+  showOnly('home');renderBoard();renderChip();
+  if(mode) setMode(mode); else setMode(modeSel);
+}
+
+/* =========================================================
+   MODE RÉVISION
+   Une question mal répondue entre dans la liste ; elle en sort après
+   2 bonnes réponses consécutives en révision.
+   ========================================================= */
+function revList(cat){
+  return Object.keys(REV).map(id=>QBY[id]).filter(q=>q&&(!cat||cat==='all'||q.cat===cat));
+}
+function renderRevision(){
+  const all=revList();
+  const box=$('#revbox');
+  if(!all.length){
+    box.innerHTML='<p class="note" style="font-size:.95rem">🎉 Aucune erreur à réviser pour le moment. Les questions auxquelles tu réponds mal (ou partiellement) en solo, IA, duo, examen ou salle sont enregistrées ici avec la bonne réponse et son explication.</p>';
+    return;
+  }
+  const byCat={};all.forEach(q=>byCat[q.cat]=(byCat[q.cat]||0)+1);
+  box.innerHTML=`
+    <p class="note">${all.length} notion(s) à retravailler. Une question sort de la liste après <b>2 bonnes réponses consécutives</b> en révision.</p>
+    <div style="margin:10px 0">${Object.entries(byCat).map(([c,n])=>`<div class="revcat"><span>${esc(c)}</span><span>${n}</span></div>`).join('')}</div>
+    <label for="rvcat">Relancer un quiz sur…</label>
+    <select id="rvcat"><option value="all">Toutes mes erreurs</option>${Object.keys(byCat).map(c=>`<option>${esc(c)}</option>`).join('')}</select>
+    <button class="btn block" id="rvstart" type="button">🔁 Lancer la révision</button>
+    <div class="sec"><h3>Fiches de révision</h3>${all.map(q=>`<details class="fiche"><summary>${esc(q.q)} <span class="tag">${esc(q.cat)}</span></summary>${mediaHTML(q)}<p><b>Bonne réponse :</b> ${esc(expectedText(q))}</p><p>💡 ${esc(q.ex)}</p></details>`).join('')}</div>`;
+  $('#rvstart').onclick=()=>startRevision($('#rvcat').value);
+}
+function startRevision(cat){
+  const list=shuffle(revList(cat)).slice(0,20);
+  if(!list.length){alert("Aucune question à réviser.");return;}
+  beginGame({mode:'solo',list,name1:($('#p1').value.trim()||'Joueur 1'),cat:cat||'all',diff:0,gmin:0,rev:true});
+}
+
+/* =========================================================
+   MODE EXAMEN : évaluation chronométrée, correction à la fin
+   ========================================================= */
+let X=null;
+function startExam(){
+  const cat=$('#xcat').value, diff=+$('#xdiff').value, n0=+$('#xn').value, dur=+$('#xdur').value;
+  const pool=poolFor(cat,diff);
+  if(pool.length<2){alert("Pas assez de questions avec ces filtres. Élargis ton choix !");return;}
+  const n=Math.min(n0,pool.length);
+  const list=shuffle(pool).slice(0,n);
+  clearInterval(X&&X.tid);
+  X={list,ans:Array(n).fill(null),opts:list.map(q=>q.type==='qcm'?shuffle(q.opts.map((t,i)=>({t,ok:i===q.a}))):null),
+     i:0,t0:Date.now(),end:Date.now()+dur*60000,over:false,dur,cat,diff};
+  showOnly('exam');
+  $('#xprev').onclick=()=>xGo(X.i-1);$('#xnext').onclick=()=>xGo(X.i+1);
+  $('#xfinish').onclick=()=>{
+    const un=X.ans.filter(a=>a===null||a==='').length;
+    if(!un||confirm(`Il reste ${un} question(s) sans réponse. Terminer l'examen ?`)) finishExam();
+  };
+  renderExam();
+  X.tid=setInterval(xTick,500);xTick();
+}
+function xTick(){
+  if(!X||X.over) return;
+  const left=Math.max(0,Math.ceil((X.end-Date.now())/1000));
+  const el=$('#xtime');el.textContent='⌛ '+mmss(left);el.style.color=left<=60?'var(--bad)':'';
+  if(left<=0) finishExam(true);
+}
+function xGo(i){
+  if(!X||X.over||i<0||i>=X.list.length) return;
+  X.i=i;renderExam();
+}
+function xHas(a){return a!==null&&a!==undefined&&String(a).trim()!=='';}
+function renderExam(){
+  const q=X.list[X.i],i=X.i;
+  $('#xcount').textContent=`Question ${i+1} / ${X.list.length}`;
+  $('#xpal').innerHTML=X.list.map((_,k)=>`<button type="button" class="${xHas(X.ans[k])?'done':''} ${k===i?'cur':''}" data-k="${k}" aria-label="Question ${k+1}${xHas(X.ans[k])?' (répondue)':''}">${k+1}</button>`).join('');
+  $$('#xpal button').forEach(b=>b.onclick=()=>xGo(+b.dataset.k));
+  $('#xtcat').textContent=q.cat;$('#xtdiff').textContent=DIFF_LABEL[q.diff];$('#xtdiff').className='tag d'+q.diff;$('#xttype').textContent=TYPE_LABEL[q.type];
+  $('#xqtext').textContent=q.q;$('#xmedia').innerHTML=mediaHTML(q);
+  const box=$('#xans'),mark=()=>{$$('#xpal button')[i].classList.toggle('done',xHas(X.ans[i]));};
+  if(q.type==='qcm'){
+    box.innerHTML='<div class="opts">'+X.opts[i].map((o,k)=>`<button type="button" class="opt ${X.ans[i]===k?'sel':''}" data-i="${k}">${esc(o.t)}</button>`).join('')+'</div>';
+    $$('.opt',box).forEach(b=>b.onclick=()=>{X.ans[i]=+b.dataset.i;$$('.opt',box).forEach(x=>x.classList.toggle('sel',x===b));mark();});
+  }else if(q.type==='vf'){
+    box.innerHTML=`<div class="opts vf"><button type="button" class="opt ${X.ans[i]===true?'sel':''}" data-v="1">✅ Vrai</button><button type="button" class="opt ${X.ans[i]===false?'sel':''}" data-v="0">❌ Faux</button></div>`;
+    $$('.opt',box).forEach(b=>b.onclick=()=>{X.ans[i]=b.dataset.v==='1';$$('.opt',box).forEach(x=>x.classList.toggle('sel',x===b));mark();});
+  }else{
+    const v=X.ans[i]||'';
+    box.innerHTML=q.type==='num'
+      ?`<input type="text" id="xinp" inputmode="decimal" autocomplete="off" aria-label="Réponse numérique" placeholder="Ta réponse numérique…" value="${esc(v)}">`
+      :`<textarea id="xinp" aria-label="Réponse libre" placeholder="Explique avec tes propres mots…">${esc(v)}</textarea>`;
+    $('#xinp').addEventListener('input',e=>{X.ans[i]=e.target.value;mark();});
+  }
+  $('#xprev').disabled=i===0;$('#xnext').disabled=i===X.list.length-1;
+}
+async function finishExam(auto){
+  if(!X||X.over) return;
+  X.over=true;clearInterval(X.tid);
+  const used=Math.min(X.dur*60,(Date.now()-X.t0)/1000);
+  showOnly('end');
+  const E=$('#end');
+  E.innerHTML='<div class="trophy">📝</div><h2>Correction en cours…</h2>';
+  const res=await Promise.all(X.list.map(async(q,i)=>{
+    const v=X.ans[i];
+    if(!xHas(v)&&v!==false) return {score:0,feedback:'Sans réponse.',none:true,yours:'—'};
+    if(q.type==='qcm') return {score:X.opts[i][v].ok?1:0,yours:X.opts[i][v].t};
+    if(q.type==='vf') return {score:v===q.a?1:0,yours:v?'Vrai':'Faux'};
+    const r=await gradeAnswer(q,v);return Object.assign({yours:String(v)},r);
+  }));
+  const n=X.list.length;
+  let sum=0,ok=0,part=0,ko=0,none=0,xp=20;
+  const miss={};
+  res.forEach((r,i)=>{
+    const q=X.list[i];sum+=r.score;
+    if(r.none) none++; else if(r.score>=1) ok++; else if(r.score>0) part++; else ko++;
+    if(r.score<1) miss[q.cat]=(miss[q.cat]||0)+1;
+    xp+=Math.round(10*q.diff*r.score);
+    recordAnswer(q,r.score);
+  });
+  const pct=Math.round(sum/n*100);
+  P.c.exams++;if(n>=10)P.c.examBest=Math.max(P.c.examBest,pct);
+  pushHist({mode:'Examen',cat:X.cat,n,good:ok,pct});
+  addXP(xp);checkBadges();
+  const lvl=lvlOf(P.xp);
+  const verdict=pct>=80?'Très bon résultat !':pct>=50?'Résultat satisfaisant.':'À consolider : consulte la correction puis lance une révision.';
+  const nbRev=Object.keys(REV).length;
+  E.innerHTML=`
+    <div class="trophy">${pct>=80?'🏆':pct>=50?'🥈':'📚'}</div>
+    <h2>Examen terminé${auto?' (temps écoulé)':''}</h2>
+    <div class="big">${(sum/n*20).toFixed(1).replace('.',',')} / 20</div>
+    <p>${sum%1?sum.toFixed(1):sum} point(s) sur ${n} — <b>${pct} %</b> — ${verdict}</p>
+    <div class="stat4"><div><b>${ok}</b><small>✅ correctes</small></div><div><b>${part}</b><small>🟡 partielles</small></div><div><b>${ko}</b><small>❌ erreurs</small></div><div><b>${none}</b><small>⚪ sans réponse</small></div></div>
+    <p>⏱ Temps utilisé : <b>${mmss(used)}</b> sur ${mmss(X.dur*60)}</p>
+    <div class="xpline">✨ +${xp} XP · Niveau ${lvl} (${esc(titleOf(lvl))})</div>
+    ${Object.keys(miss).length?`<p class="note">Notions à retravailler : ${Object.entries(miss).map(([c,k])=>esc(c)+' ('+k+')').join(', ')}</p>`:''}
+    <div class="detail"><h3>Correction détaillée</h3>${X.list.map((q,i)=>{const r=res[i];const cls=r.none?'none':r.score>=1?'good':r.score>0?'part':'bad';
+      return `<details class="${cls}" ${r.score<1?'open':''}><summary>${r.none?'⚪':r.score>=1?'✅':r.score>0?'🟡':'❌'} <b>${i+1}.</b> ${esc(q.q)}</summary>${mediaHTML(q)}
+      <p><b>Ta réponse :</b> ${esc(r.yours)}</p><p><b>${q.type==='free'?'Réponse modèle':'Bonne réponse'} :</b> ${esc(expectedText(q))}</p>
+      ${r.feedback&&!r.none&&q.type==='free'?`<p>${esc(r.feedback)}</p>`:''}<p>💡 ${esc(q.ex)}</p></details>`;}).join('')}</div>
+    <button class="btn block" id="xagain" type="button">📝 Nouvel examen</button>
+    ${nbRev?`<button class="btn ghost block" id="torev" type="button">📚 Réviser mes erreurs (${nbRev})</button>`:''}
+    <button class="btn ghost block" id="home2" type="button">🏠 Retour à l'accueil</button>`;
+  $('#xagain').onclick=()=>goHome('exam');
+  if($('#torev')) $('#torev').onclick=()=>goHome('rev');
+  $('#home2').onclick=()=>goHome();
+}
+
+/* =========================================================
+   MODE SALLE — multijoueur avec code
+   Architecture : l'organisateur est l'« autorité » (machine à états :
+   lobby → compte à rebours → question → révélation → … → fin).
+   Il diffuse un instantané d'état ; les participants s'y synchronisent
+   (reconnexion possible) et lui envoient leurs réponses.
+   Transport : BroadcastChannel (onglets du même navigateur) ou
+   Supabase Realtime Broadcast (parties à distance).
+   ========================================================= */
+const ROOM_MAX_Q=30, REVEAL_MS=6000, CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+let RM=null, H=null, pubWatch=null, pubRooms={}, pubTimer=null;
+
+function connCfg(){return Object.assign({mode:'local',url:'',key:''},store.get('geoquiz_conn',{}));}
+function updateConnNote(){
+  const c=connCfg();
+  $('#connnote').innerHTML=c.mode==='supabase'
+    ?'🌐 Connexion : <b>en ligne (Supabase Realtime)</b> — les joueurs peuvent être sur des appareils différents.'
+    :'💻 Connexion : <b>cet appareil</b> — les salles ne sont visibles que dans les onglets de ce navigateur (idéal pour tester). Pour jouer à distance, configure Supabase dans ⚙️ Réglages.';
+}
+const myIdVal=(()=>{let v=null;try{v=sessionStorage.getItem('geoquiz_pid');}catch(e){}if(!v){v=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('geoquiz_pid',v);}catch(e){}}return v;})();
+function newCode(){
+  const a=new Uint32Array(5);(window.crypto||{getRandomValues:x=>x.forEach((_,i)=>x[i]=Math.random()*4e9)}).getRandomValues(a);
+  return [...a].map(x=>CODE_CHARS[x%CODE_CHARS.length]).join('');
+}
+
+/* ---------- Transports ---------- */
+function localTransport(name,onMsg){
+  let bc=null,viaLS=false;
+  const key='geoquiz_bus_'+name;
+  const onStorage=e=>{if(e.key===key&&e.newValue){try{onMsg(JSON.parse(e.newValue).m);}catch(_){}}};
+  try{bc=new BroadcastChannel(name);bc.onmessage=e=>onMsg(e.data);}catch(e){viaLS=true;addEventListener('storage',onStorage);}
+  return{ready:Promise.resolve(),
+    send(m){if(bc)bc.postMessage(m);else{try{localStorage.setItem(key,JSON.stringify({m,r:Math.random()}));localStorage.removeItem(key);}catch(e){}}},
+    close(){if(bc)bc.close();if(viaLS)removeEventListener('storage',onStorage);}};
+}
+function loadSupa(){
+  if(window.supabase) return Promise.resolve();
+  return new Promise((res,rej)=>{const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+    s.onload=res;s.onerror=()=>rej(new Error('Impossible de charger la bibliothèque Supabase.'));document.head.appendChild(s);});
+}
+function supaTransport(name,onMsg,cfg){
+  let client=null,ch=null;
+  const ready=(async()=>{
+    await loadSupa();
+    client=window.supabase.createClient(cfg.url,cfg.key);
+    ch=client.channel(name,{config:{broadcast:{self:false}}});
+    ch.on('broadcast',{event:'m'},p=>onMsg(p.payload));
+    await new Promise((res,rej)=>{
+      const to=setTimeout(()=>rej(new Error('Connexion Realtime expirée.')),8000);
+      ch.subscribe(st=>{if(st==='SUBSCRIBED'){clearTimeout(to);res();}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(to);rej(new Error('Erreur de canal Realtime ('+st+').'));}});
+    });
+  })();
+  return{ready,send(m){if(ch)ch.send({type:'broadcast',event:'m',payload:m});},
+    close(){try{if(client&&ch)client.removeChannel(ch);}catch(e){}}};
+}
+function mkTransport(name,onMsg){
+  const c=connCfg();
+  if(c.mode==='supabase'&&c.url&&c.key) return supaTransport(name,onMsg,c);
+  return localTransport(name,onMsg);
+}
+
+/* ---------- Salles publiques ---------- */
+function openPubWatch(){
+  if(pubWatch) return;
+  pubRooms={};
+  try{pubWatch=mkTransport('geoquiz-lobby',m=>{
+    if(m.t==='pub') pubRooms[m.code]=Object.assign({seen:Date.now()},m);
+    else if(m.t==='unpub') delete pubRooms[m.code];
+  });pubWatch.ready.catch(()=>{});}catch(e){pubWatch=null;}
+  pubTimer=setInterval(renderPub,1500);renderPub();
+}
+function closePubWatch(){
+  clearInterval(pubTimer);pubTimer=null;
+  if(pubWatch){try{pubWatch.close();}catch(e){}pubWatch=null;}
+}
+function renderPub(){
+  const now=Date.now();
+  Object.keys(pubRooms).forEach(k=>{if(now-pubRooms[k].seen>9000)delete pubRooms[k];});
+  const rows=Object.values(pubRooms);
+  $('#pubList').innerHTML=rows.length?rows.map(r=>`<button type="button" class="pubroom" data-code="${esc(r.code)}"><span><b>${esc(r.code)}</b> — ${esc(r.host)} · ${esc(r.cat==='all'?'Toutes disciplines':r.cat)} · ${r.n} q.</span><span>${r.count}/${r.max} 👥</span></button>`).join('')
+    :'<p class="note">Aucune salle publique détectée pour le moment.</p>';
+  $$('#pubList .pubroom').forEach(b=>b.onclick=()=>{$('#rcode').value=b.dataset.code;$('#rjname').focus();});
+}
+
+/* ---------- Interface d'accueil de la salle ---------- */
+function initRoomUI(){
+  $('#tabJoin').onclick=()=>roomTab('join');$('#tabCreate').onclick=()=>roomTab('create');
+  $('#rjoin').onclick=joinRoom;$('#rcreate').onclick=createRoom;
+  $('#rcode').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');});
+}
+function roomTab(t){
+  $('#tabJoin').classList.toggle('active',t==='join');$('#tabCreate').classList.toggle('active',t==='create');
+  $('#r-join').classList.toggle('hidden',t!=='join');$('#r-create').classList.toggle('hidden',t!=='create');
+}
+const limitFor=q=>RM.st.limit*(q.type==='free'?2:1);
+function roomPoints(q,score,ms,limit){
+  const base=10*q.diff;
+  if(score>=1) return base+Math.round(Math.max(0,1-ms/1000/limit)*5);
+  return score>0?Math.round(base*score):0;
+}
+function rulesText(st){
+  return `Règles : bonne réponse = <b>10 / 20 / 30 pts</b> (facile / moyen / difficile) + <b>bonus de rapidité jusqu'à 5 pts</b> ; réponse partielle = fraction des points de base ; mauvaise réponse ou absence = 0. ${st.limit} s par question (le double pour les réponses libres). Python est exclu des salles.`;
+}
+
+/* ---------- Création d'une salle (organisateur) ---------- */
+async function createRoom(){
+  const err=$('#rcerr');err.textContent='';
+  const name=$('#rname').value.trim()||'Organisateur';store.set('geoquiz_name',$('#rname').value.trim());
+  const st={cat:$('#rcat').value,n:+$('#rn').value,diff:+$('#rdiff').value,max:+$('#rmax').value,limit:+$('#rlim').value,priv:$('#rpriv').value==='1',teacher:$('#rteach').checked};
+  const pool=poolFor(st.cat,st.diff,['Python']);
+  if(pool.length<2){err.textContent="Pas assez de questions avec ces critères : élargis la discipline ou la difficulté.";return;}
+  st.n=Math.min(st.n,pool.length,ROOM_MAX_Q);
+  $('#rcreate').disabled=true;err.textContent='Création de la salle…';
+  try{
+    let code,tr,conflict;
+    for(let t=0;t<4;t++){
+      code=newCode();conflict=false;
+      tr=mkTransport('geoquiz-room-'+code,m=>{if(m.t==='state'&&m.S&&m.S.code===code)conflict=true;});
+      await tr.ready;
+      tr.send({t:'probe'});
+      await new Promise(r=>setTimeout(r,500));
+      if(!conflict) break;
+      tr.close();tr=null;
+    }
+    if(!tr) throw new Error('Impossible de générer un code libre, réessaie.');
+    tr.close();
+    RM={role:'host',code,id:myIdVal,name,st,S:null,off:0,mylog:[],opts:{},rec:{},drawn:'',lastState:Date.now()};
+    H={players:{},phase:'lobby',list:[],i:-1,t0:0,limit:0,cur:{},perQ:[],rev:null,final:null,dirty:true,lastB:0,revAt:0,startAt:0,lastPub:0};
+    if(!st.teacher) H.players[myIdVal]={id:myIdVal,name,score:0,good:0,on:true,last:Date.now(),ansd:false};
+    RM.tr=mkTransport('geoquiz-room-'+code,onHostMsg);await RM.tr.ready;
+    if(!st.priv){RM.lobbyTr=mkTransport('geoquiz-lobby',()=>{});RM.lobbyTr.ready.catch(()=>{});}
+    closePubWatch();
+    err.textContent='';
+    RM.tick=setInterval(hostTick,300);RM.view=setInterval(roomViewTick,200);
+    showOnly('room');hostBroadcast();
+  }catch(e){
+    err.textContent='⚠️ '+(e.message||'Connexion impossible.');
+    if(RM&&RM.tr)RM.tr.close();RM=null;H=null;
+  }finally{$('#rcreate').disabled=false;}
+}
+
+function onHostMsg(m){
+  if(!H||!m) return;
+  const now=Date.now();
+  if(m.t==='probe'){hostBroadcast();return;}
+  if(m.t==='hello'){
+    const p=H.players[m.id];
+    if(p){p.on=true;p.last=now;p.left=false;return;}
+    if(H.phase!=='lobby') return refuse(m.id,'started');
+    if(Object.keys(H.players).length>=RM.st.max) return refuse(m.id,'full');
+    let nm=String(m.name||'Joueur').slice(0,16).trim()||'Joueur',base=nm,k=2;
+    while(Object.values(H.players).some(x=>x.name===nm)) nm=base+' '+(k++);
+    H.players[m.id]={id:m.id,name:nm,score:0,good:0,on:true,last:now,ansd:false};
+    H.dirty=true;return;
+  }
+  if(m.t==='ans'){hostAnswer(m.id,m.i,m.score);return;}
+  if(m.t==='leave'){
+    const p=H.players[m.id];if(!p)return;
+    if(H.phase==='lobby'||H.phase==='end') delete H.players[m.id]; else {p.on=false;p.left=true;}
+    H.dirty=true;
+  }
+}
+function refuse(id,reason){RM.tr.send({t:'refuse',to:id,reason});}
+function hostAnswer(id,i,score){
+  if(!H||H.phase!=='question'||i!==H.i) return;
+  const p=H.players[id];if(!p||p.ansd) return;
+  p.ansd=true;
+  H.cur[id]={score:Math.max(0,Math.min(1,Number(score)||0)),ms:Date.now()-H.t0};
+  H.dirty=true;
+}
+function buildState(){
+  return{code:RM.code,now:Date.now(),phase:H.phase,st:RM.st,host:RM.name,hostId:RM.id,
+    players:Object.values(H.players).map(p=>({id:p.id,name:p.name,on:p.on,score:p.score,good:p.good,ansd:!!p.ansd,left:!!p.left})),
+    qids:H.phase==='lobby'?[]:H.list.map(q=>q.id),i:H.i,t0:H.t0,limit:H.limit,startAt:H.startAt,rev:H.rev,final:H.final};
+}
+function hostBroadcast(){
+  if(!H||!RM) return;
+  const S=buildState();H.dirty=false;H.lastB=Date.now();
+  RM.tr.send({t:'state',S});
+  onRoomState(S);
+}
+function hostTick(){
+  if(!H) return;
+  const now=Date.now();
+  Object.values(H.players).forEach(p=>{if(p.id!==RM.id){const on=now-p.last<7000;if(on!==p.on){p.on=on;H.dirty=true;}}});
+  if(H.phase==='countdown'&&now>=H.startAt) startQ(0);
+  else if(H.phase==='question'){
+    const act=Object.values(H.players).filter(p=>p.on&&!p.left);
+    const all=act.length>0&&act.every(p=>p.ansd);
+    if(all||now>=H.t0+H.limit*1000+1500) doReveal();
+  }else if(H.phase==='reveal'&&now>=H.revAt+REVEAL_MS) nextQ();
+  if(H.dirty||now-H.lastB>1500) hostBroadcast();
+  if(RM.lobbyTr&&H.phase==='lobby'&&now-H.lastPub>3000){
+    H.lastPub=now;
+    RM.lobbyTr.send({t:'pub',code:RM.code,host:RM.name,cat:RM.st.cat,n:RM.st.n,count:Object.keys(H.players).length,max:RM.st.max});
+  }
+}
+function roomStart(){
+  if(!H||H.phase!=='lobby') return;
+  if(!Object.values(H.players).some(p=>p.on)) return;
+  H.list=shuffle(poolFor(RM.st.cat,RM.st.diff,['Python'])).slice(0,RM.st.n);
+  H.perQ=[];H.final=null;H.rev=null;H.i=-1;
+  Object.values(H.players).forEach(p=>{p.score=0;p.good=0;p.ansd=false;});
+  H.phase='countdown';H.startAt=Date.now()+4000;H.dirty=true;
+  if(RM.lobbyTr) RM.lobbyTr.send({t:'unpub',code:RM.code});
+}
+function startQ(i){
+  H.i=i;H.phase='question';H.t0=Date.now();
+  RM.q=H.list[i];H.limit=limitFor(RM.q);H.cur={};H.rev=null;
+  Object.values(H.players).forEach(p=>{p.ansd=false;});
+  H.dirty=true;
+}
+function doReveal(){
+  const q=H.list[H.i];let ok=0,part=0,ko=0;const res={};
+  Object.values(H.players).forEach(p=>{
+    const r=H.cur[p.id]||{score:0,ms:H.limit*1000,none:true};
+    const gain=roomPoints(q,r.score,r.ms,H.limit);
+    p.score+=gain;if(r.score>=1)p.good++;
+    if(r.score>=1)ok++;else if(r.score>0)part++;else ko++;
+    res[p.id]={score:r.score,gain,ms:r.ms};
+  });
+  H.perQ[H.i]={qid:q.id,ok,part,ko,n:ok+part+ko};
+  H.rev={i:H.i,res,ok,part,ko,n:ok+part+ko};
+  H.phase='reveal';H.revAt=Date.now();H.dirty=true;
+}
+function nextQ(){
+  if(H.i+1>=H.list.length){
+    const rank=Object.values(H.players).sort((a,b)=>b.score-a.score||b.good-a.good).map((p,k)=>({id:p.id,name:p.name,score:p.score,good:p.good,rank:k+1}));
+    H.final={rank,perQ:H.perQ,total:H.list.length};H.phase='end';H.dirty=true;
+  }else startQ(H.i+1);
+}
+function roomReplay(){
+  if(!H||H.phase!=='end') return;
+  Object.keys(H.players).forEach(id=>{if(!H.players[id].on)delete H.players[id];});
+  Object.values(H.players).forEach(p=>{p.score=0;p.good=0;p.ansd=false;p.left=false;});
+  H.phase='lobby';H.list=[];H.i=-1;H.final=null;H.rev=null;H.dirty=true;
+}
+
+/* ---------- Rejoindre (participant) ---------- */
+async function joinRoom(){
+  const err=$('#rjerr');err.textContent='';
+  const code=$('#rcode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const name=$('#rjname').value.trim()||'Joueur';store.set('geoquiz_name',$('#rjname').value.trim());
+  if(code.length!==5){err.textContent='Le code de la salle comporte 5 caractères.';return;}
+  $('#rjoin').disabled=true;err.textContent='Connexion…';
+  try{
+    RM={role:'guest',code,id:myIdVal,name,S:null,off:0,mylog:[],opts:{},rec:{},drawn:'',lastState:0,joined:false,refused:null};
+    RM.tr=mkTransport('geoquiz-room-'+code,onGuestMsg);
+    await RM.tr.ready;
+    const hello=()=>RM.tr.send({t:'hello',id:RM.id,name:RM.name});
+    hello();
+    const t0=Date.now();
+    while(!RM.joined&&!RM.refused&&Date.now()-t0<5000){await new Promise(r=>setTimeout(r,150));if(Date.now()-t0>1500&&!RM.lastState)hello();}
+    if(RM.refused){
+      throw new Error({full:'La salle est pleine.',started:'La partie a déjà commencé : impossible de rejoindre.',closed:'Cette salle est fermée.'}[RM.refused]||'Accès refusé.');
+    }
+    if(!RM.joined) throw new Error("Code invalide : aucune salle ouverte avec ce code (ou l'organisateur est hors ligne).");
+    closePubWatch();err.textContent='';
+    RM.hb=setInterval(hello,2000);RM.view=setInterval(roomViewTick,200);
+    showOnly('room');renderRoom();
+  }catch(e){
+    err.textContent='⚠️ '+(e.message||'Connexion impossible.');
+    if(RM&&RM.tr)RM.tr.close();RM=null;
+  }finally{$('#rjoin').disabled=false;}
+}
+function onGuestMsg(m){
+  if(!RM||!m) return;
+  if(m.t==='refuse'&&m.to===RM.id){RM.refused=m.reason;return;}
+  if(m.t==='state'&&m.S&&m.S.code===RM.code){
+    RM.lastState=Date.now();
+    if(m.S.players.some(p=>p.id===RM.id)) RM.joined=true;
+    onRoomState(m.S);
+  }
+}
+
+/* ---------- Affichage commun (organisateur et participants) ---------- */
+function onRoomState(S){
+  if(!RM) return;
+  RM.S=S;RM.off=S.now-Date.now();
+  if(S.phase==='closed'){roomLeave(true,"L'organisateur a fermé la salle.");return;}
+  if(S.phase==='lobby'&&RM.mylog.length){RM.mylog=[];RM.opts={};RM.rec={};RM.xpDone=false;}
+  renderRoom();
+}
+const hostNow=()=>Date.now()+RM.off;
+function meP(){return RM.S.players.find(p=>p.id===RM.id);}
+function rankOf(S,id){const s=[...S.players].sort((a,b)=>b.score-a.score||b.good-a.good);return s.findIndex(p=>p.id===id)+1;}
+function renderRoom(){
+  const S=RM.S;if(!S) return;
+  const key=S.phase==='lobby'?'lobby:'+S.players.map(p=>p.id+p.name+p.on).join(',')
+    :S.phase==='countdown'?'cd'
+    :S.phase==='question'?'q'+S.i
+    :S.phase==='reveal'?'r'+S.i
+    :'end';
+  if(key===RM.drawn) return;
+  RM.drawn=key;
+  if(S.phase==='lobby') viewLobby(S);
+  else if(S.phase==='countdown') viewCountdown(S);
+  else if(S.phase==='question') viewQuestion(S);
+  else if(S.phase==='reveal') viewReveal(S);
+  else if(S.phase==='end') viewEnd(S);
+}
+const isHost=()=>RM.role==='host';
+function tagsHTML(st){return `<span class="tag">${esc(st.cat==='all'?'Toutes disciplines':st.cat)}</span><span class="tag">${st.n} questions</span><span class="tag">${st.diff?DIFF_LABEL[st.diff]:'Toutes difficultés'}</span><span class="tag">⏱ ${st.limit} s</span><span class="tag">${st.priv?'🔒 Privée':'🌐 Publique'}</span>${st.teacher?'<span class="tag vis">🎓 Mode enseignant</span>':''}`;}
+
+function viewLobby(S){
+  const st=S.st,cnt=S.players.length;
+  $('#roomView').innerHTML=`<div class="card">
+    <div class="rcode-box"><small class="note">Code de la salle</small><div class="rcode" aria-label="Code ${S.code.split('').join(' ')}">${esc(S.code)}</div>
+      <button class="btn ghost small" id="rcopy" type="button">📋 Copier le code</button></div>
+    <div style="margin:14px 0 4px">${tagsHTML(st)}</div>
+    <div class="rules">${rulesText(st)}</div>
+    <div class="sec"><h3>Participants (${cnt} / ${st.max})${st.teacher?' — animateur : '+esc(S.host):''}</h3>
+      <ul class="plist">${S.players.map(p=>`<li class="${p.on?'':'off'}"><span><span class="dot"></span>${esc(p.name)}${p.id===S.hostId?' 👑':''}${p.id===RM.id?' (toi)':''}</span><small>${p.on?'connecté':'déconnecté'}</small></li>`).join('')||'<li>En attente de participants…</li>'}</ul>
+      <p class="note">${st.max-cnt} place(s) disponible(s). Les arrivées sont closes une fois la partie lancée.</p></div>
+    <div class="btns">${isHost()?`<button class="btn" id="rstart" type="button" ${S.players.some(p=>p.on)?'':'disabled'}>▶ Démarrer la partie</button>`:`<span class="note" style="align-self:center">⏳ En attente du lancement par ${esc(S.host)}…</span>`}
+      <button class="btn ghost" id="rleave" type="button">${isHost()?'Fermer la salle':'Quitter'}</button></div></div>`;
+  $('#rcopy').onclick=()=>{try{navigator.clipboard.writeText(S.code);}catch(e){}toast('Code copié : '+S.code);};
+  if(isHost()) $('#rstart').onclick=roomStart;
+  $('#rleave').onclick=()=>roomLeave();
+}
+function viewCountdown(S){
+  $('#roomView').innerHTML=`<div class="card"><p style="text-align:center">La partie commence…</p><div class="cdn" id="cdn" aria-live="assertive">4</div><div class="rules">${rulesText(S.st)}</div></div>`;
+}
+function viewQuestion(S){
+  const q=QBY[S.qids[S.i]];if(!q){return;}
+  const playing=!!meP();
+  if(!RM.opts[S.i]&&q.type==='qcm') RM.opts[S.i]=shuffle(q.opts.map((t,i)=>({t,ok:i===q.a})));
+  const rank=playing?rankOf(S,RM.id):0, me=meP();
+  $('#roomView').innerHTML=`<div id="rbanner" class="banner hidden"></div>
+    ${playing?`<div class="scorebar"><div class="pl"><div><span class="nm">${esc(me.name)}</span><small>Rang ${rank} / ${S.players.length}</small></div><div class="sc">${me.score}</div></div></div>`:''}
+    <div class="card">
+      <div class="topline"><span>Question ${S.i+1} / ${S.qids.length}</span><span id="rans"></span><span id="rleft"></span></div>
+      <div class="timer" id="rtimer"><i></i></div>
+      <div><span class="tag">${esc(q.cat)}</span><span class="tag d${q.diff}">${DIFF_LABEL[q.diff]}</span><span class="tag">${TYPE_LABEL[q.type]}</span>${isVisual(q)?'<span class="tag vis">🖼️ Quiz visuel</span>':''}</div>
+      <div class="question">${esc(q.q)}</div>${mediaHTML(q)}
+      <div id="ranswer"></div><div id="rstatus" class="thinking" aria-live="polite"></div>
+      ${isHost()?`<div class="btns"><button class="btn ghost small" id="rskip" type="button">⏭ Clore la question</button></div>`:''}
+    </div>`;
+  if(isHost()) $('#rskip').onclick=()=>{if(H&&H.phase==='question')doReveal();};
+  if(playing){
+    const lg=RM.mylog[S.i];
+    if(lg){$('#ranswer').innerHTML='';$('#rstatus').textContent='✓ Réponse envoyée. En attente des autres joueurs…';}
+    else buildAnswerUI($('#ranswer'),q,RM.opts[S.i],(v,b,idx)=>roomSubmit(S.i,v,b,idx));
+  }else $('#rstatus').textContent='👀 Tu animes la partie : suis la participation en direct.';
+}
+async function roomSubmit(i,val,btn,idx,timeout){
+  if(!RM||RM.mylog[i]) return;
+  const S=RM.S,q=QBY[S.qids[i]];
+  RM.mylog[i]={pending:true};
+  $$('#ranswer button,#ranswer textarea,#ranswer input').forEach(e=>e.disabled=true);
+  if(btn) btn.classList.add('sel');
+  $('#rstatus').textContent=q.type==='free'?'🧠 L\'IA corrige ta réponse…':'✓ Réponse envoyée. En attente des autres joueurs…';
+  let res;
+  if(timeout&&(q.type==='qcm'||q.type==='vf'||!String(val||'').trim())) res={score:0,feedback:'Temps écoulé !'};
+  else res=await gradeAnswer(q,val);
+  if(!RM) return;
+  RM.mylog[i]={score:res.score,feedback:res.feedback,val,idx,timeout:!!timeout};
+  if(RM.S&&RM.S.i===i&&RM.S.phase==='question') $('#rstatus').textContent='✓ Réponse envoyée. En attente des autres joueurs…';
+  if(isHost()) hostAnswer(RM.id,i,res.score); else RM.tr.send({t:'ans',id:RM.id,i,score:res.score});
+}
+function roomViewTick(){
+  if(!RM||!RM.S) return;
+  const S=RM.S,now=hostNow();
+  if(!isHost()){
+    const b=$('#rbanner');
+    if(b){const lost=Date.now()-RM.lastState>8000;b.classList.toggle('hidden',!lost);if(lost)b.textContent="⚠️ Connexion à l'organisateur perdue… reconnexion automatique en cours.";}
+  }
+  if(S.phase==='countdown'){
+    const el=$('#cdn');if(el)el.textContent=Math.max(0,Math.ceil((S.startAt-now)/1000));
+  }else if(S.phase==='question'){
+    const left=Math.max(0,S.limit-(now-S.t0)/1000);
+    const t=$('#rtimer');if(!t)return;
+    t.firstElementChild.style.width=(left/S.limit*100)+'%';t.classList.toggle('low',left/S.limit<.25);
+    $('#rleft').textContent='⏱ '+Math.ceil(left)+' s';
+    const act=S.players.filter(p=>p.on&&!p.left);
+    $('#rans').textContent=`✍️ ${S.players.filter(p=>p.ansd).length} / ${S.players.length} réponses`;
+    if(left<=0&&meP()&&!RM.mylog[S.i]){
+      const inp=$('#inp');roomSubmit(S.i,inp?inp.value:'',null,-1,true);
+    }
+  }
+}
+function viewReveal(S){
+  const q=QBY[S.qids[S.i]],r=S.rev,playing=!!meP(),lg=RM.mylog[S.i];
+  const mine=playing&&r&&r.res[RM.id];
+  if(playing&&!RM.rec[S.i]){RM.rec[S.i]=1;recordAnswer(q,lg&&lg.score?lg.score:0);}
+  let optsHTML='';
+  if(q.type==='qcm'&&RM.opts[S.i]){
+    optsHTML='<div class="opts">'+RM.opts[S.i].map((o,k)=>`<div class="opt ${o.ok?'ok':(lg&&lg.idx===k?'ko':'')}">${esc(o.t)}</div>`).join('')+'</div>';
+  }
+  const pct=r&&r.n?Math.round(r.ok/r.n*100):0;
+  const top=[...S.players].sort((a,b)=>b.score-a.score||b.good-a.good).slice(0,5);
+  const last=S.i>=S.qids.length-1;
+  const sc=mine?mine.score:0;
+  $('#roomView').innerHTML=`<div id="rbanner" class="banner hidden"></div><div class="card">
+    <div class="topline"><span>Question ${S.i+1} / ${S.qids.length} — correction</span><span>👥 ${pct} % de réussite (${r?r.ok:0}/${r?r.n:0})</span></div>
+    <div class="question">${esc(q.q)}</div>${mediaHTML(q)}${optsHTML}
+    ${playing?`<div class="fb ${sc>=1?'good':sc>0?'part':'bad'}"><h3>${sc>=1?'✅ Correct !':sc>0?'🟡 Partiellement correct':(lg&&lg.timeout?'⏱ Temps écoulé':'❌ Raté')} <span class="pts">${mine&&mine.gain?'+'+mine.gain+' pts':''}</span></h3>${lg&&lg.feedback&&q.type==='free'?`<p>${esc(lg.feedback)}</p>`:''}<p><b>${q.type==='free'?'Réponse modèle':'Bonne réponse'} :</b> ${esc(expectedText(q))}</p><p>💡 ${esc(q.ex)}</p></div>`
+      :`<div class="fb good"><p><b>Bonne réponse :</b> ${esc(expectedText(q))}</p><p>💡 ${esc(q.ex)}</p></div>`}
+    <div class="sec"><h3>Classement provisoire</h3><ul class="plist">${top.map((p,k)=>`<li ${p.id===RM.id?'style="border:1px solid var(--accent)"':''}><span>${k+1}. ${esc(p.name)}</span><b>${p.score} pts</b></li>`).join('')}</ul></div>
+    <div class="btns">${isHost()?`<button class="btn" id="rnext" type="button">${last?'🏁 Voir les résultats':'⏭ Question suivante'}</button>`:`<span class="note" style="align-self:center">${last?'Résultats dans un instant…':'Prochaine question dans quelques secondes…'}</span>`}</div></div>`;
+  if(isHost()) $('#rnext').onclick=()=>{if(H&&H.phase==='reveal')nextQ();};
+}
+function viewEnd(S){
+  const F=S.final;if(!F) return;
+  const playing=!!meP(),mineR=F.rank.find(p=>p.id===RM.id);
+  // Progression (une seule fois)
+  if(playing&&!RM.xpDone){
+    RM.xpDone=true;
+    const myScore=mineR?mineR.score:0;
+    P.c.rooms++;if(mineR&&mineR.rank<=3&&F.rank.length>=3)P.c.podium++;
+    pushHist({mode:'Salle',cat:S.st.cat,n:F.total,good:mineR?mineR.good:0,pct:F.total?Math.round((mineR?mineR.good:0)/F.total*100):0});
+    addXP(myScore+20);checkBadges();
+    addLB([{name:mineR?mineR.name:RM.name,score:myScore,mode:'Salle',date:new Date().toLocaleDateString('fr-FR'),ts:Date.now(),cat:S.st.cat,diff:S.st.diff,n:F.total,good:mineR?mineR.good:0,total:F.total}]);
+    renderBoard();
+  }
+  const medal=['🥇','🥈','🥉'];
+  const qrows=F.perQ.map((x,i)=>{const q=QBY[x.qid];const pc=x.n?Math.round(x.ok/x.n*100):0;return {i,q,x,pc};});
+  const weak=[...qrows].filter(r=>r.pc<60).sort((a,b)=>a.pc-b.pc).slice(0,3);
+  const nbRev=Object.keys(REV).length;
+  $('#roomView').innerHTML=`<div class="card final">
+    <div class="trophy">${mineR&&mineR.rank===1?'🏆':'🏁'}</div><h2>Partie terminée !</h2>
+    ${mineR?`<p>Tu termines <b>${mineR.rank}${mineR.rank===1?'er':'e'}</b> sur ${F.rank.length} avec <b>${mineR.score} pts</b> (${mineR.good}/${F.total} bonnes réponses).</p><div class="xpline">✨ +${mineR.score+20} XP</div>`:'<p>Résultats de la partie dont tu étais l\'animateur.</p>'}
+    <table class="left"><tr><th>Rang</th><th>Joueur</th><th>Score</th><th>Bonnes rép.</th></tr>
+      ${F.rank.map(p=>`<tr class="${p.id===RM.id?'me':''}"><td>${medal[p.rank-1]||p.rank}</td><td>${esc(p.name)}</td><td><b>${p.score}</b></td><td>${p.good} / ${F.total}</td></tr>`).join('')}</table>
+    ${weak.length?`<div class="rules left"><b>Notions à retravailler (moins de 60 % de réussite) :</b><br>${weak.map(w=>`• ${esc(w.q.q)} <b>(${w.pc} %)</b>`).join('<br>')}</div>`:''}
+    <div class="detail"><h3>Résultats par question</h3>
+      <table class="qstat"><tr><th>#</th><th>Question</th><th>Réussite</th></tr>${qrows.map(r=>`<tr><td>${r.i+1}</td><td>${esc(r.q.q)}</td><td class="pc ${r.pc<50?'low':r.pc<75?'mid':'hi'}">${r.pc} %<br><small>${r.x.ok}/${r.x.n}</small></td></tr>`).join('')}</table></div>
+    ${playing?`<div class="detail"><h3>Détail de mes réponses</h3>${S.qids.map((id,i)=>{const q=QBY[id],lg=RM.mylog[i],sc=lg&&lg.score||0;const cls=sc>=1?'good':sc>0?'part':'bad';
+      return `<details class="${cls}"><summary>${sc>=1?'✅':sc>0?'🟡':'❌'} <b>${i+1}.</b> ${esc(q.q)}</summary><p><b>${q.type==='free'?'Réponse modèle':'Bonne réponse'} :</b> ${esc(expectedText(q))}</p><p>💡 ${esc(q.ex)}</p></details>`;}).join('')}</div>`:''}
+    <div class="btns" style="justify-content:center">
+      ${isHost()?`<button class="btn" id="rreplay" type="button">🔁 Rejouer dans cette salle</button><button class="btn ghost" id="rcsv" type="button">⬇ Exporter (CSV)</button><button class="btn ghost" id="rnew" type="button">✨ Nouvelle salle</button>`:''}
+      ${nbRev&&playing?'<button class="btn ghost" id="rtorev" type="button">📚 Réviser mes erreurs ('+nbRev+')</button>':''}
+      <button class="btn ghost" id="rleave" type="button">🏠 Quitter la salle</button></div></div>`;
+  if(isHost()){
+    $('#rreplay').onclick=roomReplay;
+    $('#rnew').onclick=()=>{roomLeave(true);goHome('room');roomTab('create');};
+    $('#rcsv').onclick=()=>{
+      const lines=['Rang;Joueur;Score;Bonnes réponses;Total questions',...F.rank.map(p=>[p.rank,'"'+p.name.replace(/"/g,'""')+'"',p.score,p.good,F.total].join(';')),'','Question;Réussite (%);Correctes;Participants',...qrows.map(r=>['"'+r.q.q.replace(/"/g,'""')+'"',r.pc,r.x.ok,r.x.n].join(';'))];
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'}));a.download='geoquiz-salle-'+S.code+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    };
+  }
+  if($('#rtorev')) $('#rtorev').onclick=()=>{roomLeave(true);goHome('rev');};
+  $('#rleave').onclick=()=>roomLeave();
+}
+function roomLeave(silent,msg){
+  if(!RM) return;
+  const r=RM;
+  clearInterval(r.tick);clearInterval(r.view);clearInterval(r.hb);
+  try{
+    if(r.role==='host'){
+      if(H){H.phase='closed';r.tr.send({t:'state',S:Object.assign(buildState(),{phase:'closed'})});}
+      if(r.lobbyTr){r.lobbyTr.send({t:'unpub',code:r.code});setTimeout(()=>r.lobbyTr.close(),300);}
+    }else r.tr.send({t:'leave',id:r.id});
+  }catch(e){}
+  setTimeout(()=>{try{r.tr.close();}catch(e){}},300);
+  RM=null;H=null;
+  goHome('room');
+  if(msg) alert(msg);
+}
+init();
+</script>
+</body>
+</html>
