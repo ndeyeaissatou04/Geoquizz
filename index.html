@@ -908,7 +908,7 @@ let REV=store.get('geoquiz_rev',{});
 const saveP=()=>store.set('geoquiz_profile',P);
 const lvlOf=xp=>Math.floor((1+Math.sqrt(1+8*xp/100))/2);
 const lvlStart=L=>100*(L-1)*L/2;
-const TITLES=[[1,'Apprenti géomaticien'],[3,'Stagiaire de terrain'],[5,'Technicien SIG'],[8,'Ingénieur géomaticien'],[12,'Expert géosciences'],[18,'Maître cartographe']];
+const TITLES=[[1,'Apprenti géoscientifique'],[3,'Stagiaire de terrain'],[5,'Technicien géoscientifique'],[8,'Ingénieur géoscientifique'],[12,'Expert géosciences'],[18,'Maître géosciences']];
 const titleOf=L=>TITLES.filter(t=>L>=t[0]).pop()[1];
 function renderChip(){
   const L=lvlOf(P.xp);
